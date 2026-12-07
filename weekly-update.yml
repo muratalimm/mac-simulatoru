@@ -1,0 +1,36 @@
+name: Haftalik Otomatik Veri Guncelleme (Sali & Cuma 05:00 TR)
+
+on:
+  schedule:
+    # Turkiye saati (UTC+3) 05:00 = UTC 02:00
+    - cron: '0 2 * * 2'
+    - cron: '0 2 * * 5'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-football-data:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Depoyu indir
+        uses: actions/checkout@v4
+
+      - name: Node.js 20 kur
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Bot korumasiz verileri cek ve 30/70 motorunu calistir
+        env:
+          FOOTBALL_DATA_API_KEY: ${{ secrets.FOOTBALL_DATA_API_KEY }}
+        run: node scripts/update-data.mjs
+
+      - name: Guncel veriyi kaydet ve yayinla
+        run: |
+          git config --local user.email "bot@macsimulatoru.local"
+          git config --local user.name "Mac Simulatoru Veri Botu"
+          git add data/teams.json
+          git diff --staged --quiet || git commit -m "chore: otomatik haftalik veri guncellemesi $(date +'%Y-%m-%d')"
+          git push
