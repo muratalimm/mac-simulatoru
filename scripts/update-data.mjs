@@ -1,13 +1,13 @@
 /**
- * Bot Korumasiz Otomatik Veri Cekme ve Analiz Motoru (Sifir Dis Bagimlilik)
+ * Bot Korumasiz Otomatik Veri Cekme ve Analiz Motoru (v2 - Cift Eksenli Taktik & Tam Kadro)
  * - 10 Avrupa Ligi mac verileri: football-data.co.uk acik CSV (Cloudflare/bot engeli yok)
- * - Opsiyonel kadro & dogum tarihi (yas) verileri: football-data.org resmi ucretsiz API
+ * - Tam kadro & dogum tarihi (yas) verileri: football-data.org resmi ucretsiz API (limit yok, tum kadro)
  * - Kurallar:
  *   1. Son 10 mac: Ilk 5 mac %30, Son 5 mac %70 agirlik
  *   2. Kirmizi kart olan maclarda pozitif & negatif etki %50 sonumlenir
  *   3. Penalti xG ve golleri akan oyun ortalamasina %50 yansir; penalti 1e1 orani ayri tutulur
- *   4. Lig Zorluk Katsayisi (%70 Lig + %30 Kulup) hibrit UEFA olcegi
- *   5. PPDA/topa sahip olma/baski verilerinden dogal oyun tarzi otomatik cikarilir
+ *   4. Lig ici goreceli (yuzdelik) hesaplama ile Topsuz (press/midblock/lowblock) ve Toplu (possession/balanced/counter) dogal DNA
+ *   5. Lig Zorluk Katsayisi (%70 Lig + %30 Kulup) hibrit UEFA olcegi
  */
 
 import fs from 'node:fs';
@@ -28,7 +28,7 @@ const LEAGUES = [
   { id: 'GR', name: 'Super League', country: 'Yunanistan', csvCode: 'G1', coeff: 0.79, fdCode: null }
 ];
 
-const SEASON_CODES = ['2627', '2526']; // Once 2026-27 denenir, henuz acilmadiysa 2025-26
+const SEASON_CODES = ['2627', '2526'];
 
 function parseCSV(text) {
   const lines = text.replace(/\r/g, '').split('\n').filter(Boolean);
@@ -79,7 +79,7 @@ async function fetchLeagueCSV(league) {
     const url = `https://www.football-data.co.uk/mmz4281/${season}/${league.csvCode}.csv`;
     try {
       const res = await fetch(url, {
-        headers: { 'User-Agent': 'MacSimulatoru-OpenDataBot/1.0' }
+        headers: { 'User-Agent': 'MacSimulatoru-OpenDataBot/2.0' }
       });
       if (res.ok) {
         const txt = await res.text();
@@ -96,9 +96,6 @@ async function fetchLeagueCSV(league) {
   return null;
 }
 
-/**
- * Tahmini xG + Kirmizi Kart %50 Sonumleme + Penalti %50 Dengeleme
- */
 function buildTeamMatchRecords(rows) {
   const map = new Map();
   const push = (team, rec) => {
@@ -124,12 +121,11 @@ function buildTeamMatchRecords(rows) {
     const hthg = num(r.HTHG, Math.floor(hg / 2));
     const htag = num(r.HTAG, Math.floor(ag / 2));
 
-    // Ham tahmini xG (isabetli sut + isabetsiz sut + korner)
+    // Tahmini xG
     let hXg = hst * 0.27 + Math.max(0, hs - hst) * 0.045 + hc * 0.035;
     let aXg = ast * 0.27 + Math.max(0, as - ast) * 0.045 + ac * 0.035;
 
-    // Kirmizi kart kurali: 11'e 10 dengesizliginde (HR !== AR) uretilen ve verilen
-    // farkin kirmizi sonrasi kismi ortalama %50 sonumlenir (hem pozitif hem negatif)
+    // Kirmizi kart %50 sonumleme (hem pozitif hem negatif)
     let hGoalsAdj = hg;
     let aGoalsAdj = ag;
     if (hr !== ar) {
@@ -141,8 +137,7 @@ function buildTeamMatchRecords(rows) {
       aGoalsAdj = Math.max(0, ag - Math.max(0, -gDiff) * 0.25);
     }
 
-    // Penalti kurali: CSV'de penalti sayisi yoksa olasi penalti gurultusunu yumusat
-    // (eger penalti sutunu varsa penalti xG 0.76 * 0.50 olarak uygulanir)
+    // Penalti %50 sonumleme (1e1 penalti orani ayri moduldur)
     const hPen = num(r.HPen, 0);
     const aPen = num(r.APen, 0);
     if (hPen > 0) {
@@ -160,14 +155,14 @@ function buildTeamMatchRecords(rows) {
     push(r.HomeTeam, {
       isHome: true, pts: hPts, gf: hGoalsAdj, ga: aGoalsAdj,
       xg: hXg, xga: aXg, shots: hs, sot: hst, shotsAgainst: as,
-      corners: hc, fouls: hf, yellows: hy, reds: hr,
+      corners: hc, cornersAgainst: ac, fouls: hf, yellows: hy, reds: hr,
       secondHalfGf: Math.max(0, hg - hthg), secondHalfGa: Math.max(0, ag - htag)
     });
 
     push(r.AwayTeam, {
       isHome: false, pts: aPts, gf: aGoalsAdj, ga: hGoalsAdj,
       xg: aXg, xga: hXg, shots: as, sot: ast, shotsAgainst: hs,
-      corners: ac, fouls: af, yellows: ay, reds: ar,
+      corners: ac, cornersAgainst: hc, fouls: af, yellows: ay, reds: ar,
       secondHalfGf: Math.max(0, ag - htag), secondHalfGa: Math.max(0, hg - hthg)
     });
   }
@@ -197,47 +192,83 @@ function weightedLast10(records) {
   const sot = Number(calc('sot').toFixed(1));
   const shotsAgainst = Number(calc('shotsAgainst').toFixed(1));
   const corners = Number(calc('corners').toFixed(1));
+  const cornersAgainst = Number(calc('cornersAgainst').toFixed(1));
   const fouls = Number(calc('fouls').toFixed(1));
   const yellows = Number(calc('yellows').toFixed(2));
   const reds = Number(calc('reds').toFixed(2));
-  const ptsWeighted = Number((calc('pts') * 10).toFixed(1)); // 0-30 olcegi
+  const ptsWeighted = Number((calc('pts') * 10).toFixed(1));
 
-  // Bitiricilik verimi (Gol / xG)
   const finishingEff = Number(clamp(gf / Math.max(0.55, xg), 0.78, 1.25).toFixed(2));
-  // Kaleci kurtaris deltasi (xGA - GA)
   const gkDelta = Number(clamp(xga - ga, -0.45, 0.45).toFixed(2));
 
-  // Topla oynama, PPDA ve dogal taktik cikarimi
   const shotShare = shots / Math.max(1, shots + shotsAgainst);
-  const possession = Math.round(clamp(36 + shotShare * 28, 37, 66));
-  const ppda = Number(clamp(16.5 - shotShare * 7.5 - (fouls > 13 ? 0.9 : 0), 7.5, 16.5).toFixed(1));
+  const cornerShare = corners / Math.max(1, corners + cornersAgainst);
+  const controlIndex = shotShare * 0.65 + cornerShare * 0.35;
 
-  let naturalTactic = 'counter';
-  if (ppda <= 9.8 && possession >= 50) naturalTactic = 'press';
-  else if (possession >= 54) naturalTactic = 'possession';
-  else if (ppda >= 13.5 && possession <= 45) naturalTactic = 'lowblock';
-  else naturalTactic = 'counter';
+  const possession = Math.round(clamp(32 + controlIndex * 36, 36, 67));
+  // Gercekci PPDA kalibrasyonu (baskin takimlar 8.0-10.2, orta blok 10.3-12.5, kati savunma 12.6+)
+  const pressRaw = controlIndex * 0.55 + clamp((14 - shotsAgainst) / 10, -0.3, 0.5) * 0.30 + clamp((fouls - 10) / 10, -0.2, 0.4) * 0.15;
+  const ppda = Number(clamp(15.4 - pressRaw * 9.8, 7.6, 16.4).toFixed(1));
 
-  // 3 Bolge top kazanma ve kaybi profili (taktik/PPDA uyumlu)
-  const highRecoveryPct = Math.round(clamp(38 - ppda * 1.6, 10, 34));
-  const dangerousTurnoverRisk = Number(clamp((possession > 53 ? 0.55 : 0.40) + (xga / 3.5), 0.25, 0.85).toFixed(2));
-
-  // Son 15 dk / ikinci yari kondisyon dengesi
+  const highRecoveryPct = Math.round(clamp(39 - ppda * 1.65, 11, 34));
+  const dangerousTurnoverRisk = Number(clamp((possession > 53 ? 0.54 : 0.40) + (xga / 3.6), 0.25, 0.84).toFixed(2));
   const lateNet = calc('secondHalfGf') - calc('secondHalfGa');
   const lateStamina = Number(clamp(1.0 + lateNet * 0.08, 0.84, 1.16).toFixed(2));
 
   return {
     formWeighted30: ptsWeighted,
     xg, xga, gf, ga, finishingEff, gkDelta,
-    shots, sot, corners, fouls, yellows, reds,
-    possession, ppda, naturalTactic,
+    shots, sot, shotsAgainst, corners, fouls, yellows, reds,
+    possession, ppda,
+    _controlIndex: controlIndex,
+    _pressRaw: pressRaw,
     highRecoveryPct, dangerousTurnoverRisk, lateStamina,
     matchesCount: last10.length
   };
 }
 
 /**
- * Opsiyonel: football-data.org resmi ucretsiz API ile guncel kadro ve yas cekme (bot engeli SIFIR)
+ * Lig ici goreceli siralama ile Cift Eksenli Dogal Oyun Tarzi (Topsuz + Toplu)
+ * Boylece baskin takimlar (GS, FB, BJK, City, Arsenal vb.) ayni anda Onde Pres + Topa Sahip Olma alabilir.
+ */
+function assignLeagueRelativeTactics(teamEntries) {
+  if (!teamEntries.length) return;
+  const n = teamEntries.length;
+
+  const byControl = [...teamEntries].sort((a, b) => b.stats._controlIndex - a.stats._controlIndex);
+  const byPress = [...teamEntries].sort((a, b) => a.stats.ppda - b.stats.ppda);
+
+  const controlRank = new Map(byControl.map((x, idx) => [x.teamName, idx / Math.max(1, n - 1)]));
+  const pressRank = new Map(byPress.map((x, idx) => [x.teamName, idx / Math.max(1, n - 1)]));
+
+  for (const item of teamEntries) {
+    const cPct = controlRank.get(item.teamName) ?? 0.5; // 0 = en yuksek topa sahip olma
+    const pPct = pressRank.get(item.teamName) ?? 0.5;   // 0 = en yogun onde pres
+
+    // Toplu Oyun (On-Ball)
+    let naturalOnBall = 'balanced';
+    if (cPct <= 0.36 || item.stats.possession >= 55) naturalOnBall = 'possession';
+    else if (cPct >= 0.68 || item.stats.possession <= 45) naturalOnBall = 'counter';
+
+    // Topsuz Oyun (Off-Ball)
+    let naturalOffBall = 'midblock';
+    if (pPct <= 0.36 || item.stats.ppda <= 10.0) naturalOffBall = 'press';
+    else if (pPct >= 0.70 || item.stats.ppda >= 13.0) naturalOffBall = 'lowblock';
+
+    item.stats.naturalOffBall = naturalOffBall;
+    item.stats.naturalOnBall = naturalOnBall;
+    // Geriye donuk uyumluluk
+    item.stats.naturalTactic = naturalOffBall === 'press' ? 'press'
+      : naturalOnBall === 'possession' ? 'possession'
+      : naturalOffBall === 'lowblock' ? 'lowblock' : 'counter';
+
+    delete item.stats._controlIndex;
+    delete item.stats._pressRaw;
+  }
+}
+
+/**
+ * football-data.org resmi ucretsiz API ile TAM KADRO ve gercek yas cekme (14 oyuncu siniri kaldirildi)
  */
 async function fetchOfficialSquads(apiKey) {
   if (!apiKey) {
@@ -246,6 +277,8 @@ async function fetchOfficialSquads(apiKey) {
   }
   const squadMap = new Map();
   const targetLeagues = LEAGUES.filter(l => l.fdCode);
+  const posOrder = { GK: 0, DF: 1, MF: 2, FW: 3 };
+
   for (const lg of targetLeagues) {
     try {
       const res = await fetch(`https://api.football-data.org/v4/competitions/${lg.fdCode}/teams`, {
@@ -255,20 +288,46 @@ async function fetchOfficialSquads(apiKey) {
       const json = await res.json();
       for (const t of (json.teams || [])) {
         if (!Array.isArray(t.squad) || t.squad.length === 0) continue;
-        const players = t.squad.slice(0, 14).map((p, idx) => {
+        let fwRank = 0;
+        let mfRank = 0;
+        const players = t.squad.map((p) => {
           const birthYear = p.dateOfBirth ? Number(p.dateOfBirth.slice(0, 4)) : 1998;
-          const age = clamp(new Date().getFullYear() - birthYear, 17, 41);
+          const age = clamp(new Date().getFullYear() - birthYear, 16, 42);
           const posRaw = (p.position || '').toLowerCase();
           const pos = posRaw.includes('goal') ? 'GK'
             : posRaw.includes('def') || posRaw.includes('back') ? 'DF'
-            : posRaw.includes('off') || posRaw.includes('forw') || posRaw.includes('wing') ? 'FW' : 'MF';
-          const goalWeight = pos === 'FW' ? (idx < 3 ? 28 : 16) : pos === 'MF' ? 11 : pos === 'DF' ? 4 : 0;
-          return { name: p.name, pos, age, goalWeight, penRate: pos === 'FW' ? 0.80 : 0.72 };
-        });
+            : posRaw.includes('off') || posRaw.includes('forw') || posRaw.includes('wing') || posRaw.includes('strik') ? 'FW' : 'MF';
+
+          let goalWeight = 3;
+          let impact = 1.0;
+          if (pos === 'FW') {
+            fwRank++;
+            goalWeight = fwRank <= 2 ? 26 : fwRank <= 4 ? 15 : 8;
+            impact = fwRank <= 2 ? 1.5 : 1.0;
+          } else if (pos === 'MF') {
+            mfRank++;
+            goalWeight = mfRank <= 3 ? 10 : 5;
+            impact = mfRank <= 3 ? 1.3 : 0.9;
+          } else if (pos === 'DF') {
+            goalWeight = 3;
+            impact = 1.1;
+          } else {
+            goalWeight = 0;
+            impact = 1.4;
+          }
+          return {
+            name: p.name,
+            pos,
+            age,
+            goalWeight,
+            impact,
+            penRate: pos === 'FW' ? 0.80 : pos === 'GK' ? 0.24 : 0.74
+          };
+        }).sort((a, b) => (posOrder[a.pos] - posOrder[b.pos]) || (b.goalWeight - a.goalWeight));
+
         squadMap.set(normalizeName(t.shortName || t.name), players);
         squadMap.set(normalizeName(t.name), players);
       }
-      // Ucretsiz API hiz limiti: dakikada 10 istek -> 6.5 sn bekleme
       await new Promise(r => setTimeout(r, 6500));
     } catch (err) {
       console.warn(`[WARN] Squad API (${lg.fdCode}):`, err.message);
@@ -277,15 +336,23 @@ async function fetchOfficialSquads(apiKey) {
   return squadMap;
 }
 
-function makeDefaultPlayers(teamName) {
+function makeDefaultSquad(teamName) {
   return [
-    { name: `${teamName} #9 (Santrfor)`, pos: 'FW', age: 26, goalWeight: 32, penRate: 0.81 },
-    { name: `${teamName} #11 (Kanat)`, pos: 'FW', age: 24, goalWeight: 22, penRate: 0.76 },
-    { name: `${teamName} #7 (Kanat)`, pos: 'FW', age: 25, goalWeight: 18, penRate: 0.75 },
-    { name: `${teamName} #10 (On Numara)`, pos: 'MF', age: 27, goalWeight: 14, penRate: 0.79 },
-    { name: `${teamName} #8 (Merkez)`, pos: 'MF', age: 26, goalWeight: 8, penRate: 0.72 },
-    { name: `${teamName} #4 (Stoper)`, pos: 'DF', age: 28, goalWeight: 4, penRate: 0.65 },
-    { name: `${teamName} #1 (Kaleci)`, pos: 'GK', age: 29, goalWeight: 0, penRate: 0.24 }
+    { name: `${teamName} As Kaleci`, pos: 'GK', age: 29, goalWeight: 0, impact: 1.5, penRate: 0.24 },
+    { name: `${teamName} Yedek Kaleci`, pos: 'GK', age: 24, goalWeight: 0, impact: 0.7, penRate: 0.20 },
+    { name: `${teamName} Stoper #4`, pos: 'DF', age: 28, goalWeight: 4, impact: 1.3, penRate: 0.65 },
+    { name: `${teamName} Stoper #5`, pos: 'DF', age: 27, goalWeight: 3, impact: 1.2, penRate: 0.64 },
+    { name: `${teamName} Sağ Bek #2`, pos: 'DF', age: 25, goalWeight: 3, impact: 1.1, penRate: 0.68 },
+    { name: `${teamName} Sol Bek #3`, pos: 'DF', age: 26, goalWeight: 3, impact: 1.1, penRate: 0.68 },
+    { name: `${teamName} Rotasyon Defans #15`, pos: 'DF', age: 23, goalWeight: 2, impact: 0.8, penRate: 0.62 },
+    { name: `${teamName} Ön Libero #6`, pos: 'MF', age: 28, goalWeight: 5, impact: 1.3, penRate: 0.72 },
+    { name: `${teamName} Merkez Orta Saha #8`, pos: 'MF', age: 26, goalWeight: 9, impact: 1.3, penRate: 0.75 },
+    { name: `${teamName} On Numara #10`, pos: 'MF', age: 27, goalWeight: 14, impact: 1.4, penRate: 0.80 },
+    { name: `${teamName} Rotasyon Orta Saha #14`, pos: 'MF', age: 23, goalWeight: 6, impact: 0.9, penRate: 0.72 },
+    { name: `${teamName} Sağ Kanat #7`, pos: 'FW', age: 25, goalWeight: 18, impact: 1.3, penRate: 0.77 },
+    { name: `${teamName} Sol Kanat #11`, pos: 'FW', age: 24, goalWeight: 19, impact: 1.3, penRate: 0.77 },
+    { name: `${teamName} Santrfor #9`, pos: 'FW', age: 27, goalWeight: 32, impact: 1.6, penRate: 0.82 },
+    { name: `${teamName} Yedek Santrfor #19`, pos: 'FW', age: 22, goalWeight: 12, impact: 0.9, penRate: 0.76 }
   ];
 }
 
@@ -308,10 +375,16 @@ async function main() {
     if (!fetched) continue;
 
     const matchRecords = buildTeamMatchRecords(fetched.rows);
+    const leagueEntries = [];
     for (const [teamName, recs] of matchRecords.entries()) {
       const stats = weightedLast10(recs);
-      if (!stats) continue;
+      if (stats) leagueEntries.push({ teamName, stats });
+    }
 
+    // Lig ici goreceli olarak Topsuz + Toplu dogal taktikleri ata
+    assignLeagueRelativeTactics(leagueEntries);
+
+    for (const { teamName, stats } of leagueEntries) {
       const norm = normalizeName(teamName);
       const key = `${league.id}:${norm}`;
       const existingTeam = existingByNorm.get(key);
@@ -336,7 +409,7 @@ async function main() {
         penWonRate: 0.20,
         penConcededRate: 0.18,
         gkPenaltySaveRate: 0.23,
-        players: apiPlayers || makeDefaultPlayers(teamName),
+        players: apiPlayers || makeDefaultSquad(teamName),
         ...stats
       };
 
@@ -351,7 +424,7 @@ async function main() {
 
   const output = {
     updatedAt: new Date().toISOString(),
-    sourceNote: 'Football-Data.co.uk Open CSV (30/70 Son 10 Mac + %50 Kirmizi/Penalti Filtresi)',
+    sourceNote: 'Football-Data.co.uk Open CSV (30/70 Son 10 Mac + %50 Kirmizi/Penalti + Cift Eksenli Taktik)',
     leagues: LEAGUES.map(({ id, name, country, coeff }) => ({ id, name, country, coeff })),
     teams: updatedTeams
   };
