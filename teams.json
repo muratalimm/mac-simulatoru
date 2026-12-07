@@ -1,0 +1,2009 @@
+{
+  "updatedAt": "2026-12-07T02:00:00.000Z",
+  "sourceNote": "Baslangic Paketi — GitHub Actions (Sali & Cuma 05:00) calistiginda 10 ligin tamami otomatik guncellenir.",
+  "leagues": [
+    {
+      "id": "TR",
+      "name": "Süper Lig",
+      "country": "Türkiye",
+      "coeff": 0.82
+    },
+    {
+      "id": "EN",
+      "name": "Premier League",
+      "country": "İngiltere",
+      "coeff": 1.0
+    },
+    {
+      "id": "IT",
+      "name": "Serie A",
+      "country": "İtalya",
+      "coeff": 0.95
+    },
+    {
+      "id": "ES",
+      "name": "La Liga",
+      "country": "İspanya",
+      "coeff": 0.94
+    },
+    {
+      "id": "DE",
+      "name": "Bundesliga",
+      "country": "Almanya",
+      "coeff": 0.93
+    },
+    {
+      "id": "FR",
+      "name": "Ligue 1",
+      "country": "Fransa",
+      "coeff": 0.89
+    },
+    {
+      "id": "PT",
+      "name": "Primeira Liga",
+      "country": "Portekiz",
+      "coeff": 0.86
+    },
+    {
+      "id": "BE",
+      "name": "Pro League",
+      "country": "Belçika",
+      "coeff": 0.84
+    },
+    {
+      "id": "NL",
+      "name": "Eredivisie",
+      "country": "Hollanda",
+      "coeff": 0.83
+    },
+    {
+      "id": "GR",
+      "name": "Super League",
+      "country": "Yunanistan",
+      "coeff": 0.79
+    }
+  ],
+  "teams": [
+    {
+      "id": "TR_GS",
+      "code": "GS",
+      "name": "Galatasaray",
+      "leagueId": "TR",
+      "uefaCup": "UCL",
+      "leagueCoeff": 0.82,
+      "clubCoeff": 0.88,
+      "colors": [
+        "#A90432",
+        "#FDB912"
+      ],
+      "pattern": "halved",
+      "formWeighted30": 24.5,
+      "xg": 2.24,
+      "xga": 1.26,
+      "gf": 2.35,
+      "ga": 1.32,
+      "finishingEff": 1.05,
+      "gkDelta": 0.08,
+      "shots": 16.4,
+      "sot": 6.2,
+      "corners": 6.4,
+      "fouls": 12.1,
+      "yellows": 2.2,
+      "reds": 0.08,
+      "possession": 58,
+      "ppda": 9.1,
+      "naturalTactic": "press",
+      "highRecoveryPct": 26,
+      "dangerousTurnoverRisk": 0.56,
+      "lateStamina": 1.04,
+      "corridors": {
+        "left": 35,
+        "center": 29,
+        "right": 36
+      },
+      "penWonRate": 0.28,
+      "penConcededRate": 0.16,
+      "gkPenaltySaveRate": 0.26,
+      "players": [
+        {
+          "name": "Victor Osimhen",
+          "pos": "FW",
+          "age": 27,
+          "goalWeight": 34,
+          "penRate": 0.84
+        },
+        {
+          "name": "Leroy Sané",
+          "pos": "FW",
+          "age": 30,
+          "goalWeight": 20,
+          "penRate": 0.78
+        },
+        {
+          "name": "Barış Alper Yılmaz",
+          "pos": "FW",
+          "age": 26,
+          "goalWeight": 17,
+          "penRate": 0.75
+        },
+        {
+          "name": "Yunus Akgün",
+          "pos": "FW",
+          "age": 26,
+          "goalWeight": 12,
+          "penRate": 0.76
+        },
+        {
+          "name": "Gabriel Sara",
+          "pos": "MF",
+          "age": 27,
+          "goalWeight": 9,
+          "penRate": 0.8
+        },
+        {
+          "name": "İlkay Gündoğan",
+          "pos": "MF",
+          "age": 36,
+          "goalWeight": 5,
+          "penRate": 0.86
+        },
+        {
+          "name": "Lucas Torreira",
+          "pos": "MF",
+          "age": 30,
+          "goalWeight": 2,
+          "penRate": 0.7
+        },
+        {
+          "name": "Davinson Sánchez",
+          "pos": "DF",
+          "age": 30,
+          "goalWeight": 3,
+          "penRate": 0.65
+        },
+        {
+          "name": "Uğurcan Çakır",
+          "pos": "GK",
+          "age": 30,
+          "goalWeight": 0,
+          "penRate": 0.26
+        }
+      ]
+    },
+    {
+      "id": "TR_TS",
+      "code": "TS",
+      "name": "Trabzonspor",
+      "leagueId": "TR",
+      "uefaCup": "UEL",
+      "leagueCoeff": 0.82,
+      "clubCoeff": 0.83,
+      "colors": [
+        "#811331",
+        "#38BDF8"
+      ],
+      "pattern": "striped",
+      "formWeighted30": 24.8,
+      "xg": 2.12,
+      "xga": 0.72,
+      "gf": 2.2,
+      "ga": 0.62,
+      "finishingEff": 1.04,
+      "gkDelta": 0.24,
+      "shots": 14.8,
+      "sot": 5.8,
+      "corners": 5.6,
+      "fouls": 11.4,
+      "yellows": 1.9,
+      "reds": 0.06,
+      "possession": 55,
+      "ppda": 10.6,
+      "naturalTactic": "possession",
+      "highRecoveryPct": 21,
+      "dangerousTurnoverRisk": 0.44,
+      "lateStamina": 1.06,
+      "corridors": {
+        "left": 30,
+        "center": 32,
+        "right": 38
+      },
+      "penWonRate": 0.24,
+      "penConcededRate": 0.12,
+      "gkPenaltySaveRate": 0.28,
+      "players": [
+        {
+          "name": "Mohamed Salah",
+          "pos": "FW",
+          "age": 34,
+          "goalWeight": 33,
+          "penRate": 0.86
+        },
+        {
+          "name": "Paul Onuachu",
+          "pos": "FW",
+          "age": 32,
+          "goalWeight": 26,
+          "penRate": 0.8
+        },
+        {
+          "name": "Ernest Muçi",
+          "pos": "MF",
+          "age": 25,
+          "goalWeight": 17,
+          "penRate": 0.78
+        },
+        {
+          "name": "Ali Habeşoğlu",
+          "pos": "FW",
+          "age": 22,
+          "goalWeight": 11,
+          "penRate": 0.74
+        },
+        {
+          "name": "Fabinho",
+          "pos": "MF",
+          "age": 33,
+          "goalWeight": 6,
+          "penRate": 0.85
+        },
+        {
+          "name": "Ozan Tufan",
+          "pos": "MF",
+          "age": 31,
+          "goalWeight": 5,
+          "penRate": 0.74
+        },
+        {
+          "name": "André Onana",
+          "pos": "GK",
+          "age": 30,
+          "goalWeight": 0,
+          "penRate": 0.28
+        }
+      ]
+    },
+    {
+      "id": "TR_BJK",
+      "code": "BJK",
+      "name": "Beşiktaş",
+      "leagueId": "TR",
+      "uefaCup": "UEL",
+      "leagueCoeff": 0.82,
+      "clubCoeff": 0.85,
+      "colors": [
+        "#111827",
+        "#F8FAFC"
+      ],
+      "pattern": "striped",
+      "formWeighted30": 21.8,
+      "xg": 2.28,
+      "xga": 1.16,
+      "gf": 2.4,
+      "ga": 1.18,
+      "finishingEff": 1.06,
+      "gkDelta": 0.11,
+      "shots": 15.9,
+      "sot": 6.1,
+      "corners": 6.0,
+      "fouls": 12.6,
+      "yellows": 2.3,
+      "reds": 0.09,
+      "possession": 56,
+      "ppda": 9.4,
+      "naturalTactic": "press",
+      "highRecoveryPct": 25,
+      "dangerousTurnoverRisk": 0.52,
+      "lateStamina": 1.07,
+      "corridors": {
+        "left": 36,
+        "center": 33,
+        "right": 31
+      },
+      "penWonRate": 0.25,
+      "penConcededRate": 0.17,
+      "gkPenaltySaveRate": 0.25,
+      "players": [
+        {
+          "name": "Dušan Vlahović",
+          "pos": "FW",
+          "age": 26,
+          "goalWeight": 36,
+          "penRate": 0.85
+        },
+        {
+          "name": "Hyeon-gyu Oh",
+          "pos": "FW",
+          "age": 25,
+          "goalWeight": 20,
+          "penRate": 0.78
+        },
+        {
+          "name": "Leandro Trossard",
+          "pos": "FW",
+          "age": 31,
+          "goalWeight": 16,
+          "penRate": 0.8
+        },
+        {
+          "name": "Fabio Miretti",
+          "pos": "MF",
+          "age": 23,
+          "goalWeight": 13,
+          "penRate": 0.77
+        },
+        {
+          "name": "Orkun Kökçü",
+          "pos": "MF",
+          "age": 25,
+          "goalWeight": 10,
+          "penRate": 0.84
+        },
+        {
+          "name": "Wilfred Ndidi",
+          "pos": "MF",
+          "age": 29,
+          "goalWeight": 3,
+          "penRate": 0.7
+        },
+        {
+          "name": "Emmanuel Agbadou",
+          "pos": "DF",
+          "age": 29,
+          "goalWeight": 2,
+          "penRate": 0.65
+        },
+        {
+          "name": "Alexander Nübel",
+          "pos": "GK",
+          "age": 30,
+          "goalWeight": 0,
+          "penRate": 0.25
+        }
+      ]
+    },
+    {
+      "id": "TR_FB",
+      "code": "FB",
+      "name": "Fenerbahçe",
+      "leagueId": "TR",
+      "uefaCup": "UCL",
+      "leagueCoeff": 0.82,
+      "clubCoeff": 0.87,
+      "colors": [
+        "#0F2C59",
+        "#FACC15"
+      ],
+      "pattern": "striped",
+      "formWeighted30": 19.6,
+      "xg": 2.42,
+      "xga": 1.02,
+      "gf": 2.52,
+      "ga": 0.98,
+      "finishingEff": 1.04,
+      "gkDelta": 0.14,
+      "shots": 17.1,
+      "sot": 6.6,
+      "corners": 6.8,
+      "fouls": 12.9,
+      "yellows": 2.4,
+      "reds": 0.1,
+      "possession": 59,
+      "ppda": 9.3,
+      "naturalTactic": "possession",
+      "highRecoveryPct": 24,
+      "dangerousTurnoverRisk": 0.5,
+      "lateStamina": 1.03,
+      "corridors": {
+        "left": 34,
+        "center": 31,
+        "right": 35
+      },
+      "penWonRate": 0.29,
+      "penConcededRate": 0.15,
+      "gkPenaltySaveRate": 0.24,
+      "players": [
+        {
+          "name": "Mason Greenwood",
+          "pos": "FW",
+          "age": 25,
+          "goalWeight": 30,
+          "penRate": 0.83
+        },
+        {
+          "name": "Vedat Muriqi",
+          "pos": "FW",
+          "age": 32,
+          "goalWeight": 24,
+          "penRate": 0.82
+        },
+        {
+          "name": "Romelu Lukaku",
+          "pos": "FW",
+          "age": 33,
+          "goalWeight": 18,
+          "penRate": 0.84
+        },
+        {
+          "name": "Kerem Aktürkoğlu",
+          "pos": "FW",
+          "age": 28,
+          "goalWeight": 15,
+          "penRate": 0.78
+        },
+        {
+          "name": "Mattéo Guendouzi",
+          "pos": "MF",
+          "age": 27,
+          "goalWeight": 7,
+          "penRate": 0.75
+        },
+        {
+          "name": "N'Golo Kanté",
+          "pos": "MF",
+          "age": 35,
+          "goalWeight": 3,
+          "penRate": 0.7
+        },
+        {
+          "name": "Milan Škriniar",
+          "pos": "DF",
+          "age": 31,
+          "goalWeight": 3,
+          "penRate": 0.65
+        },
+        {
+          "name": "Ederson",
+          "pos": "GK",
+          "age": 33,
+          "goalWeight": 0,
+          "penRate": 0.24
+        }
+      ]
+    },
+    {
+      "id": "TR_AMED",
+      "code": "AMD",
+      "name": "Amed Sportif",
+      "leagueId": "TR",
+      "uefaCup": null,
+      "leagueCoeff": 0.82,
+      "clubCoeff": 0.75,
+      "colors": [
+        "#15803D",
+        "#DC2626"
+      ],
+      "pattern": "striped",
+      "formWeighted30": 20.5,
+      "xg": 2.04,
+      "xga": 1.32,
+      "gf": 2.18,
+      "ga": 1.36,
+      "finishingEff": 1.07,
+      "gkDelta": 0.05,
+      "shots": 13.9,
+      "sot": 5.3,
+      "corners": 5.0,
+      "fouls": 13.4,
+      "yellows": 2.5,
+      "reds": 0.11,
+      "possession": 47,
+      "ppda": 11.9,
+      "naturalTactic": "counter",
+      "highRecoveryPct": 19,
+      "dangerousTurnoverRisk": 0.48,
+      "lateStamina": 1.05,
+      "corridors": {
+        "left": 31,
+        "center": 35,
+        "right": 34
+      },
+      "penWonRate": 0.22,
+      "penConcededRate": 0.2,
+      "gkPenaltySaveRate": 0.25,
+      "players": [
+        {
+          "name": "Gift Orban",
+          "pos": "FW",
+          "age": 24,
+          "goalWeight": 38,
+          "penRate": 0.82
+        },
+        {
+          "name": "Dia Saba",
+          "pos": "MF",
+          "age": 34,
+          "goalWeight": 22,
+          "penRate": 0.83
+        },
+        {
+          "name": "Samuel Ballet",
+          "pos": "FW",
+          "age": 25,
+          "goalWeight": 16,
+          "penRate": 0.76
+        },
+        {
+          "name": "Yira Sor",
+          "pos": "FW",
+          "age": 26,
+          "goalWeight": 13,
+          "penRate": 0.74
+        },
+        {
+          "name": "Rayan Raveloson",
+          "pos": "MF",
+          "age": 29,
+          "goalWeight": 8,
+          "penRate": 0.72
+        },
+        {
+          "name": "Alban Lafont",
+          "pos": "GK",
+          "age": 27,
+          "goalWeight": 0,
+          "penRate": 0.25
+        }
+      ]
+    },
+    {
+      "id": "TR_BFK",
+      "code": "BFK",
+      "name": "Başakşehir",
+      "leagueId": "TR",
+      "uefaCup": "UECL",
+      "leagueCoeff": 0.82,
+      "clubCoeff": 0.8,
+      "colors": [
+        "#EA580C",
+        "#1E3A8A"
+      ],
+      "pattern": "solid",
+      "formWeighted30": 18.2,
+      "xg": 1.94,
+      "xga": 1.45,
+      "gf": 2.08,
+      "ga": 1.54,
+      "finishingEff": 1.05,
+      "gkDelta": -0.04,
+      "shots": 13.6,
+      "sot": 5.0,
+      "corners": 5.2,
+      "fouls": 11.8,
+      "yellows": 2.0,
+      "reds": 0.07,
+      "possession": 54,
+      "ppda": 11.2,
+      "naturalTactic": "possession",
+      "highRecoveryPct": 20,
+      "dangerousTurnoverRisk": 0.53,
+      "lateStamina": 0.99,
+      "corridors": {
+        "left": 32,
+        "center": 32,
+        "right": 36
+      },
+      "penWonRate": 0.21,
+      "penConcededRate": 0.19,
+      "gkPenaltySaveRate": 0.22,
+      "players": [
+        {
+          "name": "Eldor Shomurodov",
+          "pos": "FW",
+          "age": 31,
+          "goalWeight": 31,
+          "penRate": 0.8
+        },
+        {
+          "name": "Davie Selke",
+          "pos": "FW",
+          "age": 31,
+          "goalWeight": 24,
+          "penRate": 0.81
+        },
+        {
+          "name": "Andreas Skov Olsen",
+          "pos": "FW",
+          "age": 26,
+          "goalWeight": 19,
+          "penRate": 0.79
+        },
+        {
+          "name": "Edin Višća",
+          "pos": "FW",
+          "age": 36,
+          "goalWeight": 13,
+          "penRate": 0.82
+        },
+        {
+          "name": "Jakub Kałuziński",
+          "pos": "MF",
+          "age": 24,
+          "goalWeight": 8,
+          "penRate": 0.74
+        },
+        {
+          "name": "Muhammed Şengezer",
+          "pos": "GK",
+          "age": 29,
+          "goalWeight": 0,
+          "penRate": 0.22
+        }
+      ]
+    },
+    {
+      "id": "EN_ARS",
+      "code": "ARS",
+      "name": "Arsenal",
+      "leagueId": "EN",
+      "uefaCup": "UCL",
+      "leagueCoeff": 1.0,
+      "clubCoeff": 0.96,
+      "colors": [
+        "#EF0107",
+        "#FFFFFF"
+      ],
+      "pattern": "solid",
+      "formWeighted30": 23.4,
+      "xg": 2.18,
+      "xga": 0.86,
+      "gf": 2.25,
+      "ga": 0.82,
+      "finishingEff": 1.03,
+      "gkDelta": 0.12,
+      "shots": 16.2,
+      "sot": 6.0,
+      "corners": 7.4,
+      "fouls": 10.6,
+      "yellows": 1.8,
+      "reds": 0.08,
+      "possession": 59,
+      "ppda": 8.9,
+      "naturalTactic": "press",
+      "highRecoveryPct": 28,
+      "dangerousTurnoverRisk": 0.45,
+      "lateStamina": 1.08,
+      "corridors": {
+        "left": 30,
+        "center": 30,
+        "right": 40
+      },
+      "penWonRate": 0.24,
+      "penConcededRate": 0.11,
+      "gkPenaltySaveRate": 0.26,
+      "players": [
+        {
+          "name": "Bukayo Saka",
+          "pos": "FW",
+          "age": 25,
+          "goalWeight": 29,
+          "penRate": 0.86
+        },
+        {
+          "name": "Kai Havertz",
+          "pos": "FW",
+          "age": 27,
+          "goalWeight": 24,
+          "penRate": 0.84
+        },
+        {
+          "name": "Gabriel Martinelli",
+          "pos": "FW",
+          "age": 25,
+          "goalWeight": 17,
+          "penRate": 0.76
+        },
+        {
+          "name": "Martin Ødegaard",
+          "pos": "MF",
+          "age": 27,
+          "goalWeight": 15,
+          "penRate": 0.83
+        },
+        {
+          "name": "Declan Rice",
+          "pos": "MF",
+          "age": 27,
+          "goalWeight": 8,
+          "penRate": 0.74
+        },
+        {
+          "name": "Gabriel Magalhães",
+          "pos": "DF",
+          "age": 28,
+          "goalWeight": 7,
+          "penRate": 0.65
+        },
+        {
+          "name": "David Raya",
+          "pos": "GK",
+          "age": 31,
+          "goalWeight": 0,
+          "penRate": 0.26
+        }
+      ]
+    },
+    {
+      "id": "EN_MCI",
+      "code": "MCI",
+      "name": "Manchester City",
+      "leagueId": "EN",
+      "uefaCup": "UCL",
+      "leagueCoeff": 1.0,
+      "clubCoeff": 0.98,
+      "colors": [
+        "#6CABDD",
+        "#1C2C5B"
+      ],
+      "pattern": "solid",
+      "formWeighted30": 22.8,
+      "xg": 2.34,
+      "xga": 0.95,
+      "gf": 2.42,
+      "ga": 0.96,
+      "finishingEff": 1.04,
+      "gkDelta": 0.07,
+      "shots": 17.8,
+      "sot": 6.5,
+      "corners": 7.6,
+      "fouls": 9.2,
+      "yellows": 1.6,
+      "reds": 0.05,
+      "possession": 65,
+      "ppda": 9.8,
+      "naturalTactic": "possession",
+      "highRecoveryPct": 25,
+      "dangerousTurnoverRisk": 0.51,
+      "lateStamina": 1.06,
+      "corridors": {
+        "left": 33,
+        "center": 36,
+        "right": 31
+      },
+      "penWonRate": 0.26,
+      "penConcededRate": 0.13,
+      "gkPenaltySaveRate": 0.23,
+      "players": [
+        {
+          "name": "Erling Haaland",
+          "pos": "FW",
+          "age": 26,
+          "goalWeight": 42,
+          "penRate": 0.88
+        },
+        {
+          "name": "Phil Foden",
+          "pos": "MF",
+          "age": 26,
+          "goalWeight": 21,
+          "penRate": 0.79
+        },
+        {
+          "name": "Jérémy Doku",
+          "pos": "FW",
+          "age": 24,
+          "goalWeight": 13,
+          "penRate": 0.74
+        },
+        {
+          "name": "Rodri",
+          "pos": "MF",
+          "age": 30,
+          "goalWeight": 11,
+          "penRate": 0.8
+        },
+        {
+          "name": "Joško Gvardiol",
+          "pos": "DF",
+          "age": 24,
+          "goalWeight": 7,
+          "penRate": 0.68
+        },
+        {
+          "name": "Stefan Ortega",
+          "pos": "GK",
+          "age": 34,
+          "goalWeight": 0,
+          "penRate": 0.23
+        }
+      ]
+    },
+    {
+      "id": "EN_LIV",
+      "code": "LIV",
+      "name": "Liverpool",
+      "leagueId": "EN",
+      "uefaCup": "UCL",
+      "leagueCoeff": 1.0,
+      "clubCoeff": 0.96,
+      "colors": [
+        "#C8102E",
+        "#F6EB61"
+      ],
+      "pattern": "solid",
+      "formWeighted30": 23.1,
+      "xg": 2.22,
+      "xga": 0.94,
+      "gf": 2.28,
+      "ga": 0.9,
+      "finishingEff": 1.03,
+      "gkDelta": 0.14,
+      "shots": 16.5,
+      "sot": 6.1,
+      "corners": 6.5,
+      "fouls": 11.1,
+      "yellows": 1.9,
+      "reds": 0.06,
+      "possession": 58,
+      "ppda": 9.0,
+      "naturalTactic": "press",
+      "highRecoveryPct": 27,
+      "dangerousTurnoverRisk": 0.47,
+      "lateStamina": 1.07,
+      "corridors": {
+        "left": 35,
+        "center": 32,
+        "right": 33
+      },
+      "penWonRate": 0.25,
+      "penConcededRate": 0.12,
+      "gkPenaltySaveRate": 0.27,
+      "players": [
+        {
+          "name": "Cody Gakpo",
+          "pos": "FW",
+          "age": 27,
+          "goalWeight": 27,
+          "penRate": 0.8
+        },
+        {
+          "name": "Luis Díaz",
+          "pos": "FW",
+          "age": 29,
+          "goalWeight": 24,
+          "penRate": 0.77
+        },
+        {
+          "name": "Dominik Szoboszlai",
+          "pos": "MF",
+          "age": 26,
+          "goalWeight": 18,
+          "penRate": 0.87
+        },
+        {
+          "name": "Alexis Mac Allister",
+          "pos": "MF",
+          "age": 27,
+          "goalWeight": 15,
+          "penRate": 0.85
+        },
+        {
+          "name": "Virgil van Dijk",
+          "pos": "DF",
+          "age": 35,
+          "goalWeight": 8,
+          "penRate": 0.72
+        },
+        {
+          "name": "Alisson Becker",
+          "pos": "GK",
+          "age": 34,
+          "goalWeight": 0,
+          "penRate": 0.27
+        }
+      ]
+    },
+    {
+      "id": "EN_AVL",
+      "code": "AVL",
+      "name": "Aston Villa",
+      "leagueId": "EN",
+      "uefaCup": "UEL",
+      "leagueCoeff": 1.0,
+      "clubCoeff": 0.89,
+      "colors": [
+        "#670E36",
+        "#95BFE5"
+      ],
+      "pattern": "solid",
+      "formWeighted30": 19.8,
+      "xg": 1.76,
+      "xga": 1.21,
+      "gf": 1.84,
+      "ga": 1.15,
+      "finishingEff": 1.04,
+      "gkDelta": 0.16,
+      "shots": 13.8,
+      "sot": 5.1,
+      "corners": 5.8,
+      "fouls": 11.7,
+      "yellows": 2.2,
+      "reds": 0.07,
+      "possession": 51,
+      "ppda": 11.8,
+      "naturalTactic": "counter",
+      "highRecoveryPct": 19,
+      "dangerousTurnoverRisk": 0.46,
+      "lateStamina": 1.02,
+      "corridors": {
+        "left": 33,
+        "center": 34,
+        "right": 33
+      },
+      "penWonRate": 0.21,
+      "penConcededRate": 0.16,
+      "gkPenaltySaveRate": 0.34,
+      "players": [
+        {
+          "name": "Ollie Watkins",
+          "pos": "FW",
+          "age": 30,
+          "goalWeight": 35,
+          "penRate": 0.8
+        },
+        {
+          "name": "Morgan Rogers",
+          "pos": "MF",
+          "age": 24,
+          "goalWeight": 22,
+          "penRate": 0.76
+        },
+        {
+          "name": "Leon Bailey",
+          "pos": "FW",
+          "age": 29,
+          "goalWeight": 18,
+          "penRate": 0.75
+        },
+        {
+          "name": "Youri Tielemans",
+          "pos": "MF",
+          "age": 29,
+          "goalWeight": 13,
+          "penRate": 0.84
+        },
+        {
+          "name": "Emiliano Martínez",
+          "pos": "GK",
+          "age": 34,
+          "goalWeight": 0,
+          "penRate": 0.34
+        }
+      ]
+    },
+    {
+      "id": "ES_RMA",
+      "code": "RMA",
+      "name": "Real Madrid",
+      "leagueId": "ES",
+      "uefaCup": "UCL",
+      "leagueCoeff": 0.94,
+      "clubCoeff": 1.0,
+      "colors": [
+        "#F8FAFC",
+        "#D4AF37"
+      ],
+      "pattern": "solid",
+      "formWeighted30": 24.1,
+      "xg": 2.29,
+      "xga": 0.98,
+      "gf": 2.48,
+      "ga": 0.91,
+      "finishingEff": 1.09,
+      "gkDelta": 0.18,
+      "shots": 16.9,
+      "sot": 6.4,
+      "corners": 6.2,
+      "fouls": 10.2,
+      "yellows": 1.7,
+      "reds": 0.06,
+      "possession": 58,
+      "ppda": 10.9,
+      "naturalTactic": "possession",
+      "highRecoveryPct": 22,
+      "dangerousTurnoverRisk": 0.44,
+      "lateStamina": 1.11,
+      "corridors": {
+        "left": 41,
+        "center": 31,
+        "right": 28
+      },
+      "penWonRate": 0.29,
+      "penConcededRate": 0.12,
+      "gkPenaltySaveRate": 0.28,
+      "players": [
+        {
+          "name": "Kylian Mbappé",
+          "pos": "FW",
+          "age": 27,
+          "goalWeight": 36,
+          "penRate": 0.85
+        },
+        {
+          "name": "Vinícius Júnior",
+          "pos": "FW",
+          "age": 26,
+          "goalWeight": 26,
+          "penRate": 0.82
+        },
+        {
+          "name": "Jude Bellingham",
+          "pos": "MF",
+          "age": 23,
+          "goalWeight": 19,
+          "penRate": 0.81
+        },
+        {
+          "name": "Federico Valverde",
+          "pos": "MF",
+          "age": 28,
+          "goalWeight": 11,
+          "penRate": 0.78
+        },
+        {
+          "name": "Thibaut Courtois",
+          "pos": "GK",
+          "age": 34,
+          "goalWeight": 0,
+          "penRate": 0.28
+        }
+      ]
+    },
+    {
+      "id": "ES_BAR",
+      "code": "BAR",
+      "name": "Barcelona",
+      "leagueId": "ES",
+      "uefaCup": "UCL",
+      "leagueCoeff": 0.94,
+      "clubCoeff": 0.96,
+      "colors": [
+        "#004D98",
+        "#A50044"
+      ],
+      "pattern": "striped",
+      "formWeighted30": 23.9,
+      "xg": 2.41,
+      "xga": 1.09,
+      "gf": 2.55,
+      "ga": 1.05,
+      "finishingEff": 1.06,
+      "gkDelta": 0.09,
+      "shots": 17.4,
+      "sot": 6.8,
+      "corners": 6.5,
+      "fouls": 11.4,
+      "yellows": 1.9,
+      "reds": 0.07,
+      "possession": 64,
+      "ppda": 8.4,
+      "naturalTactic": "press",
+      "highRecoveryPct": 30,
+      "dangerousTurnoverRisk": 0.55,
+      "lateStamina": 1.09,
+      "corridors": {
+        "left": 33,
+        "center": 30,
+        "right": 37
+      },
+      "penWonRate": 0.26,
+      "penConcededRate": 0.14,
+      "gkPenaltySaveRate": 0.24,
+      "players": [
+        {
+          "name": "Lamine Yamal",
+          "pos": "FW",
+          "age": 19,
+          "goalWeight": 26,
+          "penRate": 0.81
+        },
+        {
+          "name": "Raphinha",
+          "pos": "FW",
+          "age": 29,
+          "goalWeight": 27,
+          "penRate": 0.84
+        },
+        {
+          "name": "Dani Olmo",
+          "pos": "MF",
+          "age": 28,
+          "goalWeight": 19,
+          "penRate": 0.82
+        },
+        {
+          "name": "Pedri",
+          "pos": "MF",
+          "age": 24,
+          "goalWeight": 12,
+          "penRate": 0.77
+        },
+        {
+          "name": "Gavi",
+          "pos": "MF",
+          "age": 22,
+          "goalWeight": 8,
+          "penRate": 0.75
+        },
+        {
+          "name": "Marc-André ter Stegen",
+          "pos": "GK",
+          "age": 34,
+          "goalWeight": 0,
+          "penRate": 0.24
+        }
+      ]
+    },
+    {
+      "id": "ES_BET",
+      "code": "BET",
+      "name": "Real Betis",
+      "leagueId": "ES",
+      "uefaCup": "UECL",
+      "leagueCoeff": 0.94,
+      "clubCoeff": 0.86,
+      "colors": [
+        "#0BB363",
+        "#FFFFFF"
+      ],
+      "pattern": "striped",
+      "formWeighted30": 18.4,
+      "xg": 1.62,
+      "xga": 1.24,
+      "gf": 1.66,
+      "ga": 1.22,
+      "finishingEff": 1.02,
+      "gkDelta": 0.04,
+      "shots": 13.4,
+      "sot": 4.9,
+      "corners": 5.3,
+      "fouls": 12.2,
+      "yellows": 2.3,
+      "reds": 0.08,
+      "possession": 54,
+      "ppda": 11.4,
+      "naturalTactic": "possession",
+      "highRecoveryPct": 20,
+      "dangerousTurnoverRisk": 0.49,
+      "lateStamina": 1.0,
+      "corridors": {
+        "left": 34,
+        "center": 34,
+        "right": 32
+      },
+      "penWonRate": 0.2,
+      "penConcededRate": 0.17,
+      "gkPenaltySaveRate": 0.23,
+      "players": [
+        {
+          "name": "Giovani Lo Celso",
+          "pos": "MF",
+          "age": 30,
+          "goalWeight": 26,
+          "penRate": 0.83
+        },
+        {
+          "name": "Isco",
+          "pos": "MF",
+          "age": 34,
+          "goalWeight": 21,
+          "penRate": 0.84
+        },
+        {
+          "name": "Abde Ezzalzouli",
+          "pos": "FW",
+          "age": 24,
+          "goalWeight": 22,
+          "penRate": 0.75
+        },
+        {
+          "name": "Pablo Fornals",
+          "pos": "MF",
+          "age": 30,
+          "goalWeight": 15,
+          "penRate": 0.77
+        },
+        {
+          "name": "Rui Silva",
+          "pos": "GK",
+          "age": 32,
+          "goalWeight": 0,
+          "penRate": 0.23
+        }
+      ]
+    },
+    {
+      "id": "IT_INT",
+      "code": "INT",
+      "name": "Inter",
+      "leagueId": "IT",
+      "uefaCup": "UCL",
+      "leagueCoeff": 0.95,
+      "clubCoeff": 0.96,
+      "colors": [
+        "#010E80",
+        "#000000"
+      ],
+      "pattern": "striped",
+      "formWeighted30": 23.6,
+      "xg": 2.15,
+      "xga": 0.89,
+      "gf": 2.26,
+      "ga": 0.85,
+      "finishingEff": 1.05,
+      "gkDelta": 0.11,
+      "shots": 15.8,
+      "sot": 5.9,
+      "corners": 6.4,
+      "fouls": 11.0,
+      "yellows": 1.7,
+      "reds": 0.05,
+      "possession": 57,
+      "ppda": 10.4,
+      "naturalTactic": "possession",
+      "highRecoveryPct": 22,
+      "dangerousTurnoverRisk": 0.43,
+      "lateStamina": 1.05,
+      "corridors": {
+        "left": 37,
+        "center": 31,
+        "right": 32
+      },
+      "penWonRate": 0.27,
+      "penConcededRate": 0.12,
+      "gkPenaltySaveRate": 0.27,
+      "players": [
+        {
+          "name": "Lautaro Martínez",
+          "pos": "FW",
+          "age": 29,
+          "goalWeight": 34,
+          "penRate": 0.82
+        },
+        {
+          "name": "Marcus Thuram",
+          "pos": "FW",
+          "age": 29,
+          "goalWeight": 26,
+          "penRate": 0.79
+        },
+        {
+          "name": "Hakan Çalhanoğlu",
+          "pos": "MF",
+          "age": 32,
+          "goalWeight": 17,
+          "penRate": 0.91
+        },
+        {
+          "name": "Nicolò Barella",
+          "pos": "MF",
+          "age": 29,
+          "goalWeight": 11,
+          "penRate": 0.75
+        },
+        {
+          "name": "Federico Dimarco",
+          "pos": "DF",
+          "age": 29,
+          "goalWeight": 9,
+          "penRate": 0.78
+        },
+        {
+          "name": "Yann Sommer",
+          "pos": "GK",
+          "age": 37,
+          "goalWeight": 0,
+          "penRate": 0.27
+        }
+      ]
+    },
+    {
+      "id": "IT_FIO",
+      "code": "FIO",
+      "name": "Fiorentina",
+      "leagueId": "IT",
+      "uefaCup": "UECL",
+      "leagueCoeff": 0.95,
+      "clubCoeff": 0.87,
+      "colors": [
+        "#482E92",
+        "#FFFFFF"
+      ],
+      "pattern": "solid",
+      "formWeighted30": 19.4,
+      "xg": 1.71,
+      "xga": 1.14,
+      "gf": 1.78,
+      "ga": 1.11,
+      "finishingEff": 1.04,
+      "gkDelta": 0.1,
+      "shots": 14.1,
+      "sot": 5.2,
+      "corners": 5.7,
+      "fouls": 12.4,
+      "yellows": 2.1,
+      "reds": 0.08,
+      "possession": 53,
+      "ppda": 10.5,
+      "naturalTactic": "press",
+      "highRecoveryPct": 23,
+      "dangerousTurnoverRisk": 0.48,
+      "lateStamina": 1.02,
+      "corridors": {
+        "left": 35,
+        "center": 32,
+        "right": 33
+      },
+      "penWonRate": 0.22,
+      "penConcededRate": 0.15,
+      "gkPenaltySaveRate": 0.26,
+      "players": [
+        {
+          "name": "Moise Kean",
+          "pos": "FW",
+          "age": 26,
+          "goalWeight": 34,
+          "penRate": 0.81
+        },
+        {
+          "name": "Albert Guðmundsson",
+          "pos": "FW",
+          "age": 29,
+          "goalWeight": 25,
+          "penRate": 0.86
+        },
+        {
+          "name": "Andrea Colpani",
+          "pos": "MF",
+          "age": 27,
+          "goalWeight": 17,
+          "penRate": 0.77
+        },
+        {
+          "name": "Rolando Mandragora",
+          "pos": "MF",
+          "age": 29,
+          "goalWeight": 11,
+          "penRate": 0.78
+        },
+        {
+          "name": "David de Gea",
+          "pos": "GK",
+          "age": 36,
+          "goalWeight": 0,
+          "penRate": 0.26
+        }
+      ]
+    },
+    {
+      "id": "DE_BAY",
+      "code": "BAY",
+      "name": "Bayern Münih",
+      "leagueId": "DE",
+      "uefaCup": "UCL",
+      "leagueCoeff": 0.93,
+      "clubCoeff": 0.98,
+      "colors": [
+        "#DC052D",
+        "#FFFFFF"
+      ],
+      "pattern": "solid",
+      "formWeighted30": 24.4,
+      "xg": 2.52,
+      "xga": 0.96,
+      "gf": 2.68,
+      "ga": 0.94,
+      "finishingEff": 1.07,
+      "gkDelta": 0.08,
+      "shots": 18.6,
+      "sot": 7.1,
+      "corners": 7.2,
+      "fouls": 10.4,
+      "yellows": 1.6,
+      "reds": 0.05,
+      "possession": 64,
+      "ppda": 8.6,
+      "naturalTactic": "press",
+      "highRecoveryPct": 29,
+      "dangerousTurnoverRisk": 0.5,
+      "lateStamina": 1.08,
+      "corridors": {
+        "left": 33,
+        "center": 33,
+        "right": 34
+      },
+      "penWonRate": 0.28,
+      "penConcededRate": 0.12,
+      "gkPenaltySaveRate": 0.25,
+      "players": [
+        {
+          "name": "Harry Kane",
+          "pos": "FW",
+          "age": 33,
+          "goalWeight": 38,
+          "penRate": 0.91
+        },
+        {
+          "name": "Jamal Musiala",
+          "pos": "MF",
+          "age": 23,
+          "goalWeight": 24,
+          "penRate": 0.8
+        },
+        {
+          "name": "Michael Olise",
+          "pos": "FW",
+          "age": 24,
+          "goalWeight": 20,
+          "penRate": 0.81
+        },
+        {
+          "name": "Joshua Kimmich",
+          "pos": "MF",
+          "age": 31,
+          "goalWeight": 9,
+          "penRate": 0.82
+        },
+        {
+          "name": "Jonas Urbig",
+          "pos": "GK",
+          "age": 23,
+          "goalWeight": 0,
+          "penRate": 0.25
+        }
+      ]
+    },
+    {
+      "id": "DE_SGE",
+      "code": "SGE",
+      "name": "Eintracht Frankfurt",
+      "leagueId": "DE",
+      "uefaCup": "UEL",
+      "leagueCoeff": 0.93,
+      "clubCoeff": 0.89,
+      "colors": [
+        "#E1000F",
+        "#111111"
+      ],
+      "pattern": "striped",
+      "formWeighted30": 20.4,
+      "xg": 1.96,
+      "xga": 1.28,
+      "gf": 2.08,
+      "ga": 1.25,
+      "finishingEff": 1.06,
+      "gkDelta": 0.06,
+      "shots": 14.9,
+      "sot": 5.6,
+      "corners": 5.4,
+      "fouls": 11.8,
+      "yellows": 2.0,
+      "reds": 0.07,
+      "possession": 49,
+      "ppda": 11.6,
+      "naturalTactic": "counter",
+      "highRecoveryPct": 21,
+      "dangerousTurnoverRisk": 0.45,
+      "lateStamina": 1.07,
+      "corridors": {
+        "left": 35,
+        "center": 34,
+        "right": 31
+      },
+      "penWonRate": 0.22,
+      "penConcededRate": 0.16,
+      "gkPenaltySaveRate": 0.24,
+      "players": [
+        {
+          "name": "Hugo Ekitike",
+          "pos": "FW",
+          "age": 24,
+          "goalWeight": 34,
+          "penRate": 0.81
+        },
+        {
+          "name": "Can Uzun",
+          "pos": "MF",
+          "age": 21,
+          "goalWeight": 23,
+          "penRate": 0.82
+        },
+        {
+          "name": "Ansgar Knauff",
+          "pos": "FW",
+          "age": 24,
+          "goalWeight": 17,
+          "penRate": 0.75
+        },
+        {
+          "name": "Hugo Larsson",
+          "pos": "MF",
+          "age": 22,
+          "goalWeight": 12,
+          "penRate": 0.76
+        },
+        {
+          "name": "Kauã Santos",
+          "pos": "GK",
+          "age": 23,
+          "goalWeight": 0,
+          "penRate": 0.24
+        }
+      ]
+    },
+    {
+      "id": "FR_PSG",
+      "code": "PSG",
+      "name": "Paris Saint-Germain",
+      "leagueId": "FR",
+      "uefaCup": "UCL",
+      "leagueCoeff": 0.89,
+      "clubCoeff": 0.96,
+      "colors": [
+        "#004170",
+        "#DA291C"
+      ],
+      "pattern": "solid",
+      "formWeighted30": 24.6,
+      "xg": 2.48,
+      "xga": 0.92,
+      "gf": 2.6,
+      "ga": 0.88,
+      "finishingEff": 1.05,
+      "gkDelta": 0.12,
+      "shots": 18.1,
+      "sot": 6.9,
+      "corners": 6.9,
+      "fouls": 9.8,
+      "yellows": 1.5,
+      "reds": 0.05,
+      "possession": 66,
+      "ppda": 8.7,
+      "naturalTactic": "possession",
+      "highRecoveryPct": 27,
+      "dangerousTurnoverRisk": 0.48,
+      "lateStamina": 1.09,
+      "corridors": {
+        "left": 36,
+        "center": 31,
+        "right": 33
+      },
+      "penWonRate": 0.27,
+      "penConcededRate": 0.12,
+      "gkPenaltySaveRate": 0.27,
+      "players": [
+        {
+          "name": "Ousmane Dembélé",
+          "pos": "FW",
+          "age": 29,
+          "goalWeight": 28,
+          "penRate": 0.8
+        },
+        {
+          "name": "Bradley Barcola",
+          "pos": "FW",
+          "age": 24,
+          "goalWeight": 27,
+          "penRate": 0.78
+        },
+        {
+          "name": "Désiré Doué",
+          "pos": "MF",
+          "age": 21,
+          "goalWeight": 18,
+          "penRate": 0.79
+        },
+        {
+          "name": "Vitinha",
+          "pos": "MF",
+          "age": 26,
+          "goalWeight": 14,
+          "penRate": 0.86
+        },
+        {
+          "name": "Achraf Hakimi",
+          "pos": "DF",
+          "age": 28,
+          "goalWeight": 9,
+          "penRate": 0.78
+        },
+        {
+          "name": "Gianluigi Donnarumma",
+          "pos": "GK",
+          "age": 27,
+          "goalWeight": 0,
+          "penRate": 0.27
+        }
+      ]
+    },
+    {
+      "id": "PT_BEN",
+      "code": "BEN",
+      "name": "Benfica",
+      "leagueId": "PT",
+      "uefaCup": "UCL",
+      "leagueCoeff": 0.86,
+      "clubCoeff": 0.9,
+      "colors": [
+        "#E83030",
+        "#FFFFFF"
+      ],
+      "pattern": "solid",
+      "formWeighted30": 22.6,
+      "xg": 2.21,
+      "xga": 0.94,
+      "gf": 2.3,
+      "ga": 0.9,
+      "finishingEff": 1.04,
+      "gkDelta": 0.09,
+      "shots": 16.4,
+      "sot": 6.1,
+      "corners": 6.8,
+      "fouls": 11.9,
+      "yellows": 2.0,
+      "reds": 0.06,
+      "possession": 60,
+      "ppda": 9.3,
+      "naturalTactic": "press",
+      "highRecoveryPct": 26,
+      "dangerousTurnoverRisk": 0.47,
+      "lateStamina": 1.05,
+      "corridors": {
+        "left": 35,
+        "center": 31,
+        "right": 34
+      },
+      "penWonRate": 0.25,
+      "penConcededRate": 0.14,
+      "gkPenaltySaveRate": 0.25,
+      "players": [
+        {
+          "name": "Vangelis Pavlidis",
+          "pos": "FW",
+          "age": 28,
+          "goalWeight": 34,
+          "penRate": 0.84
+        },
+        {
+          "name": "Andreas Schjelderup",
+          "pos": "FW",
+          "age": 22,
+          "goalWeight": 22,
+          "penRate": 0.77
+        },
+        {
+          "name": "Fredrik Aursnes",
+          "pos": "MF",
+          "age": 30,
+          "goalWeight": 14,
+          "penRate": 0.78
+        },
+        {
+          "name": "Florentino Luís",
+          "pos": "MF",
+          "age": 27,
+          "goalWeight": 7,
+          "penRate": 0.71
+        },
+        {
+          "name": "Anatoliy Trubin",
+          "pos": "GK",
+          "age": 25,
+          "goalWeight": 0,
+          "penRate": 0.25
+        }
+      ]
+    },
+    {
+      "id": "BE_BRU",
+      "code": "BRU",
+      "name": "Club Brugge",
+      "leagueId": "BE",
+      "uefaCup": "UCL",
+      "leagueCoeff": 0.84,
+      "clubCoeff": 0.86,
+      "colors": [
+        "#005CA9",
+        "#000000"
+      ],
+      "pattern": "striped",
+      "formWeighted30": 21.2,
+      "xg": 1.98,
+      "xga": 1.08,
+      "gf": 2.05,
+      "ga": 1.04,
+      "finishingEff": 1.03,
+      "gkDelta": 0.08,
+      "shots": 15.1,
+      "sot": 5.5,
+      "corners": 6.1,
+      "fouls": 11.3,
+      "yellows": 1.9,
+      "reds": 0.06,
+      "possession": 56,
+      "ppda": 10.2,
+      "naturalTactic": "possession",
+      "highRecoveryPct": 23,
+      "dangerousTurnoverRisk": 0.46,
+      "lateStamina": 1.04,
+      "corridors": {
+        "left": 34,
+        "center": 32,
+        "right": 34
+      },
+      "penWonRate": 0.22,
+      "penConcededRate": 0.15,
+      "gkPenaltySaveRate": 0.24,
+      "players": [
+        {
+          "name": "Christos Tzolis",
+          "pos": "FW",
+          "age": 24,
+          "goalWeight": 31,
+          "penRate": 0.82
+        },
+        {
+          "name": "Gustaf Nilsson",
+          "pos": "FW",
+          "age": 29,
+          "goalWeight": 26,
+          "penRate": 0.81
+        },
+        {
+          "name": "Hans Vanaken",
+          "pos": "MF",
+          "age": 34,
+          "goalWeight": 20,
+          "penRate": 0.85
+        },
+        {
+          "name": "Raphael Onyedika",
+          "pos": "MF",
+          "age": 25,
+          "goalWeight": 9,
+          "penRate": 0.72
+        },
+        {
+          "name": "Simon Mignolet",
+          "pos": "GK",
+          "age": 38,
+          "goalWeight": 0,
+          "penRate": 0.24
+        }
+      ]
+    },
+    {
+      "id": "NL_PSV",
+      "code": "PSV",
+      "name": "PSV Eindhoven",
+      "leagueId": "NL",
+      "uefaCup": "UCL",
+      "leagueCoeff": 0.83,
+      "clubCoeff": 0.88,
+      "colors": [
+        "#ED1C24",
+        "#FFFFFF"
+      ],
+      "pattern": "striped",
+      "formWeighted30": 23.8,
+      "xg": 2.38,
+      "xga": 1.01,
+      "gf": 2.52,
+      "ga": 0.98,
+      "finishingEff": 1.06,
+      "gkDelta": 0.07,
+      "shots": 17.5,
+      "sot": 6.6,
+      "corners": 6.9,
+      "fouls": 10.1,
+      "yellows": 1.5,
+      "reds": 0.04,
+      "possession": 62,
+      "ppda": 9.1,
+      "naturalTactic": "press",
+      "highRecoveryPct": 27,
+      "dangerousTurnoverRisk": 0.49,
+      "lateStamina": 1.06,
+      "corridors": {
+        "left": 34,
+        "center": 32,
+        "right": 34
+      },
+      "penWonRate": 0.25,
+      "penConcededRate": 0.13,
+      "gkPenaltySaveRate": 0.24,
+      "players": [
+        {
+          "name": "Ricardo Pepi",
+          "pos": "FW",
+          "age": 23,
+          "goalWeight": 33,
+          "penRate": 0.82
+        },
+        {
+          "name": "Johan Bakayoko",
+          "pos": "FW",
+          "age": 23,
+          "goalWeight": 23,
+          "penRate": 0.78
+        },
+        {
+          "name": "Malik Tillman",
+          "pos": "MF",
+          "age": 24,
+          "goalWeight": 20,
+          "penRate": 0.81
+        },
+        {
+          "name": "Joey Veerman",
+          "pos": "MF",
+          "age": 28,
+          "goalWeight": 12,
+          "penRate": 0.83
+        },
+        {
+          "name": "Walter Benítez",
+          "pos": "GK",
+          "age": 33,
+          "goalWeight": 0,
+          "penRate": 0.24
+        }
+      ]
+    },
+    {
+      "id": "GR_OLY",
+      "code": "OLY",
+      "name": "Olympiakos",
+      "leagueId": "GR",
+      "uefaCup": "UEL",
+      "leagueCoeff": 0.79,
+      "clubCoeff": 0.85,
+      "colors": [
+        "#D91E2A",
+        "#FFFFFF"
+      ],
+      "pattern": "striped",
+      "formWeighted30": 22.1,
+      "xg": 1.92,
+      "xga": 0.88,
+      "gf": 2.02,
+      "ga": 0.84,
+      "finishingEff": 1.05,
+      "gkDelta": 0.11,
+      "shots": 15.0,
+      "sot": 5.7,
+      "corners": 6.0,
+      "fouls": 13.1,
+      "yellows": 2.3,
+      "reds": 0.08,
+      "possession": 55,
+      "ppda": 9.5,
+      "naturalTactic": "press",
+      "highRecoveryPct": 25,
+      "dangerousTurnoverRisk": 0.44,
+      "lateStamina": 1.04,
+      "corridors": {
+        "left": 33,
+        "center": 32,
+        "right": 35
+      },
+      "penWonRate": 0.23,
+      "penConcededRate": 0.14,
+      "gkPenaltySaveRate": 0.27,
+      "players": [
+        {
+          "name": "Ayoub El Kaabi",
+          "pos": "FW",
+          "age": 33,
+          "goalWeight": 37,
+          "penRate": 0.85
+        },
+        {
+          "name": "Gelson Martins",
+          "pos": "FW",
+          "age": 31,
+          "goalWeight": 20,
+          "penRate": 0.76
+        },
+        {
+          "name": "Chiquinho",
+          "pos": "MF",
+          "age": 31,
+          "goalWeight": 17,
+          "penRate": 0.78
+        },
+        {
+          "name": "Santiago Hezze",
+          "pos": "MF",
+          "age": 25,
+          "goalWeight": 10,
+          "penRate": 0.73
+        },
+        {
+          "name": "Konstantinos Tzolakis",
+          "pos": "GK",
+          "age": 24,
+          "goalWeight": 0,
+          "penRate": 0.27
+        }
+      ]
+    },
+    {
+      "id": "GR_PAO",
+      "code": "PAO",
+      "name": "Panathinaikos",
+      "leagueId": "GR",
+      "uefaCup": "UECL",
+      "leagueCoeff": 0.79,
+      "clubCoeff": 0.8,
+      "colors": [
+        "#007A33",
+        "#FFFFFF"
+      ],
+      "pattern": "solid",
+      "formWeighted30": 18.8,
+      "xg": 1.64,
+      "xga": 1.06,
+      "gf": 1.68,
+      "ga": 1.02,
+      "finishingEff": 1.02,
+      "gkDelta": 0.08,
+      "shots": 13.5,
+      "sot": 4.8,
+      "corners": 5.4,
+      "fouls": 13.5,
+      "yellows": 2.4,
+      "reds": 0.09,
+      "possession": 52,
+      "ppda": 13.8,
+      "naturalTactic": "lowblock",
+      "highRecoveryPct": 16,
+      "dangerousTurnoverRisk": 0.41,
+      "lateStamina": 1.0,
+      "corridors": {
+        "left": 32,
+        "center": 34,
+        "right": 34
+      },
+      "penWonRate": 0.2,
+      "penConcededRate": 0.16,
+      "gkPenaltySaveRate": 0.24,
+      "players": [
+        {
+          "name": "Fotis Ioannidis",
+          "pos": "FW",
+          "age": 26,
+          "goalWeight": 34,
+          "penRate": 0.85
+        },
+        {
+          "name": "Tetê",
+          "pos": "FW",
+          "age": 26,
+          "goalWeight": 23,
+          "penRate": 0.79
+        },
+        {
+          "name": "Anastasios Bakasetas",
+          "pos": "MF",
+          "age": 33,
+          "goalWeight": 20,
+          "penRate": 0.87
+        },
+        {
+          "name": "Azzedine Ounahi",
+          "pos": "MF",
+          "age": 26,
+          "goalWeight": 12,
+          "penRate": 0.76
+        },
+        {
+          "name": "Bartłomiej Drągowski",
+          "pos": "GK",
+          "age": 29,
+          "goalWeight": 0,
+          "penRate": 0.24
+        }
+      ]
+    }
+  ]
+}

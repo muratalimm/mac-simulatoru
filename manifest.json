@@ -1,0 +1,10 @@
+{
+  "name": "xG Lab — Gerçekçi Futbol Maç Simülatörü",
+  "short_name": "xG Lab",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0b1120",
+  "theme_color": "#10b981",
+  "lang": "tr",
+  "icons": []
+}
