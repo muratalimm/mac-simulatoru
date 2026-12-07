@@ -1,12 +1,19 @@
 /**
- * Hibrit Otomatik Veri & Tam Kadro Motoru (v5)
+ * Gelismis Hibrit Veri, Ilk 11, Oyuncu Degisikligi Aliskanligi & Ic/Dis Saha Motoru (v6)
  *
- * Katman 1 (Mac Istatistikleri): football-data.co.uk acik CSV (10 ligin tamami, 1.150+ mac)
- * Katman 2 (Resmi Tam Kadro & 36 UCL): football-data.org v4 API (PL, SA, PD, BL1, FL1, PPL, DED, CL)
- * Katman 3 (Super Lig, Belcika, Yunanistan + UEL/UECL + Sezon Gol Agirligi):
- *          ESPN Acik JSON (temiz tarayici basligiyla, 'Bot' ibaresiz + site.web.api.espn.com destegi)
- * Katman 4 (Garantili Yedek): ESPN engellenirse bile 7 buyuk lig + 36 UCL gercek tam kadroyla dolar,
- *          mevcut gercek kadrolar asla silinmez ve UEL/UECL lig puan siralamasindan otomatik dolar.
+ * 1. Mac Istatistikleri (football-data.co.uk acik CSV):
+ *    - Her takim icin 3 ayri profil uretir: Genel (overall), Ic Saha (homeProfile), Deplasman (awayProfile)
+ *    - Son 10 mac: Ilk 5 (%30) + Son 5 (%70) agirlik
+ *    - Kirmizi kart ve penalti %50 sonumleme (1e1 penalti ayri moduldur)
+ *    - Ic saha ve deplasman PPDA / topa sahip olma farklarina gore ayri dogal taktikler (Topsuz + Toplu)
+ *
+ * 2. Son 10 Mac Ilk 11, Dakika, Degisiklik Aliskanligi & Duran Top (ESPN Scoreboard + Match Summary):
+ *    - Son ~75 gunun tamamlanan mac ozetlerinden her oyuncunun son 10 mactaki Ilk 11 sayisi (starts10) ve suresi (mins10) cikarilir
+ *    - En cok sure alan ve 11 baslayan 11 oyuncu (1 KL + 10 saha) "As Ilk 11" olarak isaretlenir
+ *    - Mac ozetlerindeki gercek oyuncu degisikliklerinden ("X replaces Y") takimin degisiklik aliskanliklari (subPatterns) cikarilir
+ *    - Korner istatistikleri + mac ozetlerindeki kafa/korner/frikik gollerinden duran top gucu (setPieceFor / setPieceAgainst) hesaplanir
+ *
+ * 3. Resmi Kadro & 36 UCL Takimi (football-data.org v4 API - opsiyonel secret)
  */
 
 import fs from 'node:fs';
@@ -35,14 +42,12 @@ const UEFA_CUPS = [
 
 const SEASON_CODES = ['2627', '2526'];
 
-// Temiz tarayici basligi (Akamai/ESPN "Bot" iceren basliklari 403 ile engeller)
 const BROWSER_HEADERS = {
   'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
   'Accept': 'application/json, text/plain, */*',
   'Accept-Language': 'en-US,en;q=0.9'
 };
 
-// Ham ad (ekler atilmadan once) ozel eslesmeleri (ornegin Paris FC vs Paris SG karismasin)
 const EXACT_PRE_ALIASES = {
   'parisfc': 'parisfc',
   'parissg': 'parissaintgermain',
@@ -63,226 +68,94 @@ const EXACT_PRE_ALIASES = {
 };
 
 const NAME_ALIASES = {
-  // Turkiye
-  'buyuksehyr': 'basaksehir',
-  'istanbulbasaksehir': 'basaksehir',
-  'basaksehir': 'basaksehir',
-  'goztep': 'goztepe',
-  'goztepe': 'goztepe',
-  'corum': 'corum',
-  'amedspor': 'amed',
-  'amedsportif': 'amed',
-  'amed': 'amed',
-  'erzurumspor': 'erzurumspor',
-  'erzurum': 'erzurumspor',
-  'gaziantep': 'gaziantep',
-  'gaziantepbb': 'gaziantep',
-  'caykurrizespor': 'rizespor',
-  'caykurrize': 'rizespor',
-  'rize': 'rizespor',
-  'rizespor': 'rizespor',
-  'eyup': 'eyupspor',
-  'eyupspor': 'eyupspor',
-  'samsun': 'samsunspor',
-  'samsunspor': 'samsunspor',
-  'kocaeli': 'kocaelispor',
-  'kocaelispor': 'kocaelispor',
-  'alanya': 'alanyaspor',
-  'alanyaspor': 'alanyaspor',
-  'antalya': 'antalyaspor',
-  'antalyaspor': 'antalyaspor',
-  'konya': 'konyaspor',
-  'konyaspor': 'konyaspor',
-  'kayseri': 'kayserispor',
-  'kayserispor': 'kayserispor',
-  'kasimpasa': 'kasimpasa',
-  'genclerbirligi': 'genclerbirligi',
-  // Ingiltere
-  'mancity': 'manchestercity',
-  'manchestercity': 'manchestercity',
-  'manunited': 'manchesterunited',
-  'manutd': 'manchesterunited',
-  'manchesterunited': 'manchesterunited',
-  'nottmforest': 'nottinghamforest',
-  'nottingham': 'nottinghamforest',
-  'nottinghamforest': 'nottinghamforest',
-  'spurs': 'tottenham',
-  'tottenhamhotspur': 'tottenham',
-  'wolves': 'wolverhampton',
-  'wolverhamptonwanderers': 'wolverhampton',
-  'newcastleunited': 'newcastle',
-  'westhamunited': 'westham',
-  'brightonhovealbion': 'brighton',
-  'brightonandhovealbion': 'brighton',
-  'coventry': 'coventrycity',
-  'coventrycity': 'coventrycity',
-  'hull': 'hullcity',
-  'hullcity': 'hullcity',
-  'ipswich': 'ipswichtown',
-  'ipswichtown': 'ipswichtown',
-  'leeds': 'leedsunited',
-  'leedsunited': 'leedsunited',
-  'leicester': 'leicestercity',
-  'leicestercity': 'leicestercity',
-  'sunderland': 'sunderland',
-  // Ispanya
-  'betis': 'realbetis',
-  'realbetisbalompie': 'realbetis',
-  'athmadrid': 'atleticomadrid',
-  'atleticodemadrid': 'atleticomadrid',
-  'atletico': 'atleticomadrid',
-  'athbilbao': 'athleticclub',
-  'athleticbilbao': 'athleticclub',
-  'athleticclub': 'athleticclub',
-  'sociedad': 'realsociedad',
-  'realsociedadfutbol': 'realsociedad',
-  'vallecano': 'rayovallecano',
-  'rayovallecanomadrid': 'rayovallecano',
-  'celta': 'celtavigo',
-  'celtadevigo': 'celtavigo',
-  'espanol': 'espanyol',
-  'espanyolbarcelona': 'espanyol',
-  'alaves': 'deportivoalaves',
-  'santander': 'racingsantander',
-  'realracing': 'racingsantander',
-  'racing': 'racingsantander',
-  'lacoruna': 'deportivolacoruna',
-  'deportivo': 'deportivolacoruna',
-  'deportivolacoruna': 'deportivolacoruna',
-  // Almanya
-  'bayernmunich': 'bayernmunih',
-  'bayernmunchen': 'bayernmunih',
-  'bayernmunih': 'bayernmunih',
-  'einfrankfurt': 'eintrachtfrankfurt',
-  'frankfurt': 'eintrachtfrankfurt',
+  'buyuksehyr': 'basaksehir', 'istanbulbasaksehir': 'basaksehir', 'basaksehir': 'basaksehir',
+  'goztep': 'goztepe', 'goztepe': 'goztepe', 'corum': 'corum',
+  'amedspor': 'amed', 'amedsportif': 'amed', 'amed': 'amed',
+  'erzurumspor': 'erzurumspor', 'erzurum': 'erzurumspor',
+  'gaziantep': 'gaziantep', 'gaziantepbb': 'gaziantep',
+  'caykurrizespor': 'rizespor', 'caykurrize': 'rizespor', 'rize': 'rizespor', 'rizespor': 'rizespor',
+  'eyup': 'eyupspor', 'eyupspor': 'eyupspor',
+  'samsun': 'samsunspor', 'samsunspor': 'samsunspor',
+  'kocaeli': 'kocaelispor', 'kocaelispor': 'kocaelispor',
+  'alanya': 'alanyaspor', 'alanyaspor': 'alanyaspor',
+  'antalya': 'antalyaspor', 'antalyaspor': 'antalyaspor',
+  'konya': 'konyaspor', 'konyaspor': 'konyaspor',
+  'kayseri': 'kayserispor', 'kayserispor': 'kayserispor',
+  'kasimpasa': 'kasimpasa', 'genclerbirligi': 'genclerbirligi',
+  'mancity': 'manchestercity', 'manchestercity': 'manchestercity',
+  'manunited': 'manchesterunited', 'manutd': 'manchesterunited', 'manchesterunited': 'manchesterunited',
+  'nottmforest': 'nottinghamforest', 'nottingham': 'nottinghamforest', 'nottinghamforest': 'nottinghamforest',
+  'spurs': 'tottenham', 'tottenhamhotspur': 'tottenham',
+  'wolves': 'wolverhampton', 'wolverhamptonwanderers': 'wolverhampton',
+  'newcastleunited': 'newcastle', 'westhamunited': 'westham',
+  'brightonhovealbion': 'brighton', 'brightonandhovealbion': 'brighton',
+  'coventry': 'coventrycity', 'coventrycity': 'coventrycity',
+  'hull': 'hullcity', 'hullcity': 'hullcity',
+  'ipswich': 'ipswichtown', 'ipswichtown': 'ipswichtown',
+  'leeds': 'leedsunited', 'leedsunited': 'leedsunited',
+  'leicester': 'leicestercity', 'leicestercity': 'leicestercity',
+  'betis': 'realbetis', 'realbetisbalompie': 'realbetis',
+  'athmadrid': 'atleticomadrid', 'atleticodemadrid': 'atleticomadrid', 'atletico': 'atleticomadrid',
+  'athbilbao': 'athleticclub', 'athleticbilbao': 'athleticclub', 'athleticclub': 'athleticclub',
+  'sociedad': 'realsociedad', 'realsociedadfutbol': 'realsociedad',
+  'vallecano': 'rayovallecano', 'rayovallecanomadrid': 'rayovallecano',
+  'celta': 'celtavigo', 'celtadevigo': 'celtavigo',
+  'espanol': 'espanyol', 'espanyolbarcelona': 'espanyol',
+  'alaves': 'deportivoalaves', 'santander': 'racingsantander', 'realracing': 'racingsantander', 'racing': 'racingsantander',
+  'lacoruna': 'deportivolacoruna', 'deportivo': 'deportivolacoruna', 'deportivolacoruna': 'deportivolacoruna',
+  'bayernmunich': 'bayernmunih', 'bayernmunchen': 'bayernmunih', 'bayernmunih': 'bayernmunih',
+  'einfrankfurt': 'eintrachtfrankfurt', 'frankfurt': 'eintrachtfrankfurt',
   'dortmund': 'borussiadortmund',
-  'mgladbach': 'borussiamonchengladbach',
-  'monchengladbach': 'borussiamonchengladbach',
-  'borussiamgladbach': 'borussiamonchengladbach',
-  'leverkusen': 'bayerleverkusen',
-  'bayer04leverkusen': 'bayerleverkusen',
-  'rbleipzig': 'leipzig',
-  'rasenballsportleipzig': 'leipzig',
-  'mainz': 'mainz05',
-  'mainz05': 'mainz05',
-  '1mainz05': 'mainz05',
-  'koln': 'koln',
-  '1koln': 'koln',
-  'cologne': 'koln',
-  'paderborn': 'paderborn07',
-  'paderborn07': 'paderborn07',
-  'hamburg': 'hamburgersv',
-  'hamburger': 'hamburgersv',
-  'hsv': 'hamburgersv',
-  'schalke': 'schalke04',
-  'schalke04': 'schalke04',
-  'werderbremen': 'werderbremen',
-  'bremen': 'werderbremen',
-  'stpauli1910': 'stpauli',
-  // Fransa
+  'mgladbach': 'borussiamonchengladbach', 'monchengladbach': 'borussiamonchengladbach', 'borussiamgladbach': 'borussiamonchengladbach',
+  'leverkusen': 'bayerleverkusen', 'bayer04leverkusen': 'bayerleverkusen',
+  'rbleipzig': 'leipzig', 'rasenballsportleipzig': 'leipzig',
+  'mainz': 'mainz05', 'mainz05': 'mainz05', '1mainz05': 'mainz05',
+  'koln': 'koln', '1koln': 'koln', 'cologne': 'koln',
+  'paderborn': 'paderborn07', 'paderborn07': 'paderborn07',
+  'hamburg': 'hamburgersv', 'hamburger': 'hamburgersv', 'hsv': 'hamburgersv',
+  'schalke': 'schalke04', 'schalke04': 'schalke04',
+  'werderbremen': 'werderbremen', 'bremen': 'werderbremen', 'stpauli1910': 'stpauli',
   'parissg': 'parissaintgermain',
-  'staderennais': 'rennes',
-  'staderennais1901': 'rennes',
-  'olympiquemarseille': 'marseille',
-  'olympiquelyonnais': 'lyon',
-  'losclille': 'lille',
-  'stadebrestois29': 'brest',
-  'stadebrestois': 'brest',
-  'estactroyes': 'troyes',
-  'angerssco': 'angers',
-  'strasbourgalsace': 'strasbourg',
-  // Italya
-  'intermilan': 'inter',
-  'internazionale': 'inter',
-  'hellasverona': 'verona',
-  'como1907': 'como',
-  'parmacalcio1913': 'parma',
-  'parmacalcio': 'parma',
-  'bologna1909': 'bologna',
-  'sassuolocalcio': 'sassuolo',
-  'frosinonecalcio': 'frosinone',
-  // Portekiz
-  'splisbon': 'sportingcp',
-  'sportingcp': 'sportingcp',
-  'sportinglisbon': 'sportingcp',
-  'sportingportugal': 'sportingcp',
-  'spbraga': 'braga',
-  'sportingbraga': 'braga',
-  'guimaraes': 'vitoriaguimaraes',
-  'vitoria': 'vitoriaguimaraes',
-  'vitoriaguimaraes': 'vitoriaguimaraes',
-  'estrela': 'estrelaamadora',
-  'estrelaamadora': 'estrelaamadora',
-  'academicoviseu': 'academicoviseu',
-  // Hollanda
-  'nijmegen': 'necnijmegen',
-  'nec': 'necnijmegen',
-  'forsittard': 'fortunasittard',
-  'denhaag': 'adodenhaag',
-  'zwolle': 'peczwolle',
-  'psv': 'psveindhoven',
-  'psveindhoven': 'psveindhoven',
-  'az': 'azalkmaar',
-  'azalkmaar': 'azalkmaar',
-  'feyenoordrotterdam': 'feyenoord',
-  'ajaxamsterdam': 'ajax',
-  'willem2': 'willemii',
-  // Belcika
-  'stgilloise': 'unionsg',
-  'stgillois': 'unionsg',
-  'unionsaintgilloise': 'unionsg',
-  'royaleunionsaintgilloise': 'unionsg',
-  'sttruiden': 'sinttruiden',
-  'sinttruidense': 'sinttruiden',
-  'standard': 'standardliege',
-  'royalstandardliege': 'standardliege',
-  'oudheverleeleuven': 'ohleuven',
-  'waregem': 'zultewaregem',
-  'raallalouviere': 'lalouviere',
-  'beveren': 'skbeveren',
-  // Yunanistan
-  'olympiacos': 'olympiakos',
-  'olympiacospiraeus': 'olympiakos',
-  'olympiakos': 'olympiakos',
-  'paokthessaloniki': 'paok',
-  'aekathens': 'aek',
-  'oficrete': 'ofi',
-  'volosnfc': 'volos',
-  'asterastripolis': 'asterastripolis'
+  'staderennais': 'rennes', 'staderennais1901': 'rennes',
+  'olympiquemarseille': 'marseille', 'olympiquelyonnais': 'lyon',
+  'losclille': 'lille', 'stadebrestois29': 'brest', 'stadebrestois': 'brest',
+  'estactroyes': 'troyes', 'angerssco': 'angers', 'strasbourgalsace': 'strasbourg',
+  'intermilan': 'inter', 'internazionale': 'inter',
+  'hellasverona': 'verona', 'como1907': 'como',
+  'parmacalcio1913': 'parma', 'parmacalcio': 'parma',
+  'bologna1909': 'bologna', 'sassuolocalcio': 'sassuolo', 'frosinonecalcio': 'frosinone',
+  'splisbon': 'sportingcp', 'sportingcp': 'sportingcp', 'sportinglisbon': 'sportingcp', 'sportingportugal': 'sportingcp',
+  'spbraga': 'braga', 'sportingbraga': 'braga',
+  'guimaraes': 'vitoriaguimaraes', 'vitoria': 'vitoriaguimaraes', 'vitoriaguimaraes': 'vitoriaguimaraes',
+  'estrela': 'estrelaamadora', 'estrelaamadora': 'estrelaamadora',
+  'nijmegen': 'necnijmegen', 'nec': 'necnijmegen',
+  'forsittard': 'fortunasittard', 'denhaag': 'adodenhaag', 'zwolle': 'peczwolle',
+  'psv': 'psveindhoven', 'psveindhoven': 'psveindhoven',
+  'az': 'azalkmaar', 'azalkmaar': 'azalkmaar',
+  'feyenoordrotterdam': 'feyenoord', 'ajaxamsterdam': 'ajax', 'willem2': 'willemii',
+  'stgilloise': 'unionsg', 'stgillois': 'unionsg', 'unionsaintgilloise': 'unionsg', 'royaleunionsaintgilloise': 'unionsg',
+  'sttruiden': 'sinttruiden', 'sinttruidense': 'sinttruiden',
+  'standard': 'standardliege', 'royalstandardliege': 'standardliege',
+  'oudheverleeleuven': 'ohleuven', 'waregem': 'zultewaregem',
+  'raallalouviere': 'lalouviere', 'beveren': 'skbeveren',
+  'olympiacos': 'olympiakos', 'olympiacospiraeus': 'olympiakos', 'olympiakos': 'olympiakos',
+  'paokthessaloniki': 'paok', 'aekathens': 'aek', 'oficrete': 'ofi',
+  'volosnfc': 'volos', 'asterastripolis': 'asterastripolis'
 };
 
 const DISPLAY_OVERRIDES = {
-  'besiktas': 'Beşiktaş',
-  'fenerbahce': 'Fenerbahçe',
-  'galatasaray': 'Galatasaray',
-  'trabzonspor': 'Trabzonspor',
-  'basaksehir': 'Başakşehir',
-  'goztepe': 'Göztepe',
-  'eyupspor': 'Eyüpspor',
-  'genclerbirligi': 'Gençlerbirliği',
-  'kasimpasa': 'Kasımpaşa',
-  'corum': 'Çorum FK',
-  'amed': 'Amedspor',
-  'bayernmunih': 'Bayern Münih',
-  'manchestercity': 'Manchester City',
-  'manchesterunited': 'Manchester United',
-  'nottinghamforest': 'Nottingham Forest',
-  'parissaintgermain': 'Paris Saint-Germain',
-  'parisfc': 'Paris FC',
-  'atleticomadrid': 'Atlético Madrid',
-  'athleticclub': 'Athletic Bilbao',
-  'realbetis': 'Real Betis',
-  'realsociedad': 'Real Sociedad',
-  'borussiadortmund': 'Borussia Dortmund',
-  'borussiamonchengladbach': 'B. Mönchengladbach',
-  'bayerleverkusen': 'Bayer Leverkusen',
-  'eintrachtfrankfurt': 'Eintracht Frankfurt',
-  'sportingcp': 'Sporting CP',
-  'psveindhoven': 'PSV Eindhoven',
-  'azalkmaar': 'AZ Alkmaar',
-  'necnijmegen': 'NEC Nijmegen',
-  'unionsg': 'Union Saint-Gilloise',
-  'olympiakos': 'Olympiakos'
+  'besiktas': 'Beşiktaş', 'fenerbahce': 'Fenerbahçe', 'galatasaray': 'Galatasaray',
+  'trabzonspor': 'Trabzonspor', 'basaksehir': 'Başakşehir', 'goztepe': 'Göztepe',
+  'eyupspor': 'Eyüpspor', 'genclerbirligi': 'Gençlerbirliği', 'kasimpasa': 'Kasımpaşa',
+  'corum': 'Çorum FK', 'amed': 'Amedspor', 'bayernmunih': 'Bayern Münih',
+  'manchestercity': 'Manchester City', 'manchesterunited': 'Manchester United',
+  'nottinghamforest': 'Nottingham Forest', 'parissaintgermain': 'Paris Saint-Germain',
+  'parisfc': 'Paris FC', 'atleticomadrid': 'Atlético Madrid', 'athleticclub': 'Athletic Bilbao',
+  'realbetis': 'Real Betis', 'realsociedad': 'Real Sociedad',
+  'borussiadortmund': 'Borussia Dortmund', 'borussiamonchengladbach': 'B. Mönchengladbach',
+  'bayerleverkusen': 'Bayer Leverkusen', 'eintrachtfrankfurt': 'Eintracht Frankfurt',
+  'sportingcp': 'Sporting CP', 'psveindhoven': 'PSV Eindhoven', 'azalkmaar': 'AZ Alkmaar',
+  'necnijmegen': 'NEC Nijmegen', 'unionsg': 'Union Saint-Gilloise', 'olympiakos': 'Olympiakos'
 };
 
 const CLUB_PALETTES = {
@@ -386,11 +259,8 @@ function similarityScore(nameA, nameB) {
   const kB = canonicalKey(nameB);
   if (!kA || !kB) return 0;
   if (kA === kB) return 1.0;
-  // Paris FC ile Paris SG cakismasin
   if ((kA === 'parisfc' && kB === 'parissaintgermain') || (kB === 'parisfc' && kA === 'parissaintgermain')) return 0;
-  if (kA.length >= 4 && kB.length >= 4 && (kA.includes(kB) || kB.includes(kA))) {
-    return 0.88;
-  }
+  if (kA.length >= 4 && kB.length >= 4 && (kA.includes(kB) || kB.includes(kA))) return 0.88;
   const wA = new Set(normalizeWords(nameA));
   const wB = new Set(normalizeWords(nameB));
   let inter = 0;
@@ -557,7 +427,10 @@ function buildTeamMatchRecords(rows) {
   return map;
 }
 
-function weightedLast10(records) {
+/**
+ * Tek bir mac havuzu icin (Genel / Ic Saha / Deplasman) 30/70 agirlikli metrikleri hesaplar
+ */
+function computeProfileFromRecords(records, venueBias = 0) {
   const last10 = records.slice(-10);
   if (last10.length === 0) return null;
 
@@ -568,9 +441,6 @@ function weightedLast10(records) {
     const prevBlock = last10.slice(0, last10.length - 5);
     return avg(prevBlock, key) * 0.30 + avg(recent5, key) * 0.70;
   };
-
-  const seasonPpg = avg(records, 'pts');
-  const seasonGd = records.reduce((s, x) => s + (x.gfRaw - x.gaRaw), 0);
 
   const xg = Number(calc('xg').toFixed(2));
   const xga = Number(calc('xga').toFixed(2));
@@ -593,62 +463,100 @@ function weightedLast10(records) {
   const cornerShare = corners / Math.max(1, corners + cornersAgainst);
   const controlIndex = shotShare * 0.65 + cornerShare * 0.35;
 
-  const possession = Math.round(clamp(32 + controlIndex * 36, 36, 67));
-  const pressRaw = controlIndex * 0.55 + clamp((14 - shotsAgainst) / 10, -0.3, 0.5) * 0.30 + clamp((fouls - 10) / 10, -0.2, 0.4) * 0.15;
-  const ppda = Number(clamp(15.4 - pressRaw * 9.8, 7.6, 16.4).toFixed(1));
+  const possession = Math.round(clamp(32 + controlIndex * 36 + venueBias * 1.5, 34, 69));
+  const pressRaw = controlIndex * 0.55
+    + clamp((14 - shotsAgainst) / 10, -0.35, 0.55) * 0.30
+    + clamp((fouls - 10) / 10, -0.2, 0.4) * 0.15
+    + venueBias * 0.06;
+  const ppda = Number(clamp(15.4 - pressRaw * 9.8, 7.2, 16.8).toFixed(1));
 
-  const highRecoveryPct = Math.round(clamp(39 - ppda * 1.65, 11, 34));
-  const dangerousTurnoverRisk = Number(clamp((possession > 53 ? 0.54 : 0.40) + (xga / 3.6), 0.25, 0.84).toFixed(2));
+  const highRecoveryPct = Math.round(clamp(39 - ppda * 1.65, 10, 36));
+  const dangerousTurnoverRisk = Number(clamp((possession > 53 ? 0.54 : 0.40) + (xga / 3.6), 0.25, 0.85).toFixed(2));
   const lateNet = calc('secondHalfGf') - calc('secondHalfGa');
   const lateStamina = Number(clamp(1.0 + lateNet * 0.08, 0.84, 1.16).toFixed(2));
+
+  // Korner bazli duran top taban puani (sonra ESPN gercek duran top golleriyle zenginlestirilir)
+  const setPieceFor = Number(clamp(0.75 + (corners / 5.2) * 0.28, 0.72, 1.38).toFixed(2));
+  const setPieceAgainst = Number(clamp(0.75 + (cornersAgainst / 5.2) * 0.28, 0.72, 1.38).toFixed(2));
 
   return {
     formWeighted30: ptsWeighted,
     xg, xga, gf, ga, finishingEff, gkDelta,
-    shots, sot, shotsAgainst, corners, fouls, yellows, reds,
+    shots, sot, shotsAgainst, corners, cornersAgainst, fouls, yellows, reds,
     possession, ppda,
-    _controlIndex: controlIndex,
-    _seasonPpg: seasonPpg,
-    _seasonGd: seasonGd,
     highRecoveryPct, dangerousTurnoverRisk, lateStamina,
-    matchesCount: last10.length
+    setPieceFor, setPieceAgainst,
+    matchesCount: last10.length,
+    _controlIndex: controlIndex
   };
 }
 
-function assignLeagueRelativeTactics(teamEntries) {
-  if (!teamEntries.length) return;
-  const n = teamEntries.length;
+function buildVenueProfiles(records) {
+  const overall = computeProfileFromRecords(records, 0);
+  if (!overall) return null;
 
-  const byControl = [...teamEntries].sort((a, b) => b.stats._controlIndex - a.stats._controlIndex);
-  const byPress = [...teamEntries].sort((a, b) => a.stats.ppda - b.stats.ppda);
-  const byStanding = [...teamEntries].sort((a, b) => (b.stats._seasonPpg - a.stats._seasonPpg) || (b.stats._seasonGd - a.stats._seasonGd));
+  const homeRecs = records.filter(r => r.isHome);
+  const awayRecs = records.filter(r => !r.isHome);
 
-  const controlRank = new Map(byControl.map((x, idx) => [x.teamName, idx / Math.max(1, n - 1)]));
-  const pressRank = new Map(byPress.map((x, idx) => [x.teamName, idx / Math.max(1, n - 1)]));
-  const standingRank = new Map(byStanding.map((x, idx) => [x.teamName, idx]));
+  // En az 3 ic/dis saha maci varsa dogrudan kendi maclarindan hesapla, yoksa genel profilden olcekle
+  const homeProfile = homeRecs.length >= 3
+    ? computeProfileFromRecords(homeRecs, 0.4)
+    : { ...overall, xg: Number((overall.xg * 1.12).toFixed(2)), xga: Number((overall.xga * 0.90).toFixed(2)), ppda: Number(clamp(overall.ppda - 0.9, 7.4, 16.2).toFixed(1)), possession: Math.min(67, overall.possession + 3) };
 
-  for (const item of teamEntries) {
-    const cPct = controlRank.get(item.teamName) ?? 0.5;
-    const pPct = pressRank.get(item.teamName) ?? 0.5;
+  const awayProfile = awayRecs.length >= 3
+    ? computeProfileFromRecords(awayRecs, -0.4)
+    : { ...overall, xg: Number((overall.xg * 0.88).toFixed(2)), xga: Number((overall.xga * 1.12).toFixed(2)), ppda: Number(clamp(overall.ppda + 1.1, 7.6, 16.6).toFixed(1)), possession: Math.max(35, overall.possession - 3) };
+
+  const seasonPpg = records.reduce((s, x) => s + x.pts, 0) / records.length;
+  const seasonGd = records.reduce((s, x) => s + (x.gfRaw - x.gaRaw), 0);
+
+  return { overall, homeProfile, awayProfile, seasonPpg, seasonGd };
+}
+
+/**
+ * Her profil (Genel, Ic Saha, Deplasman) icin lig ici goreceli dogal Topsuz + Toplu taktikleri atar.
+ * Ornegin ic sahada PPDA 8.5 olan bir takim ic sahada "Onde Pres", deplasmanda PPDA 12.2 ise deplasmanda "Orta Blok" alir!
+ */
+function assignTacticsToProfileList(items, getter) {
+  if (!items.length) return;
+  const n = items.length;
+  const valid = items.map(it => ({ it, p: getter(it) })).filter(x => x.p);
+  const byControl = [...valid].sort((a, b) => (b.p._controlIndex ?? 0.5) - (a.p._controlIndex ?? 0.5));
+  const byPress = [...valid].sort((a, b) => a.p.ppda - b.p.ppda);
+
+  const cRank = new Map(byControl.map((x, idx) => [x.it.teamName, idx / Math.max(1, n - 1)]));
+  const pRank = new Map(byPress.map((x, idx) => [x.it.teamName, idx / Math.max(1, n - 1)]));
+
+  for (const { it, p } of valid) {
+    const cPct = cRank.get(it.teamName) ?? 0.5;
+    const pPct = pRank.get(it.teamName) ?? 0.5;
 
     let naturalOnBall = 'balanced';
-    if (cPct <= 0.36 || item.stats.possession >= 55) naturalOnBall = 'possession';
-    else if (cPct >= 0.68 || item.stats.possession <= 45) naturalOnBall = 'counter';
+    if (cPct <= 0.35 || p.possession >= 55) naturalOnBall = 'possession';
+    else if (cPct >= 0.68 || p.possession <= 45) naturalOnBall = 'counter';
 
     let naturalOffBall = 'midblock';
-    if (pPct <= 0.36 || item.stats.ppda <= 10.0) naturalOffBall = 'press';
-    else if (pPct >= 0.70 || item.stats.ppda >= 13.0) naturalOffBall = 'lowblock';
+    if (pPct <= 0.35 || p.ppda <= 10.1) naturalOffBall = 'press';
+    else if (pPct >= 0.70 || p.ppda >= 12.9) naturalOffBall = 'lowblock';
 
-    item.stats.naturalOffBall = naturalOffBall;
-    item.stats.naturalOnBall = naturalOnBall;
-    item.stats.naturalTactic = naturalOffBall === 'press' ? 'press'
+    p.naturalOffBall = naturalOffBall;
+    p.naturalOnBall = naturalOnBall;
+    p.naturalTactic = naturalOffBall === 'press' ? 'press'
       : naturalOnBall === 'possession' ? 'possession'
       : naturalOffBall === 'lowblock' ? 'lowblock' : 'counter';
-    item.standingIdx = standingRank.get(item.teamName) ?? 99;
+    delete p._controlIndex;
+  }
+}
 
-    delete item.stats._controlIndex;
-    delete item.stats._seasonPpg;
-    delete item.stats._seasonGd;
+function assignAllLeagueProfilesTactics(leagueEntries) {
+  assignTacticsToProfileList(leagueEntries, x => x.bundle.overall);
+  assignTacticsToProfileList(leagueEntries, x => x.bundle.homeProfile);
+  assignTacticsToProfileList(leagueEntries, x => x.bundle.awayProfile);
+
+  const byStanding = [...leagueEntries].sort((a, b) => (b.bundle.seasonPpg - a.bundle.seasonPpg) || (b.bundle.seasonGd - a.bundle.seasonGd));
+  const standingRank = new Map(byStanding.map((x, idx) => [x.teamName, idx]));
+  for (const item of leagueEntries) {
+    item.standingIdx = standingRank.get(item.teamName) ?? 99;
   }
 }
 
@@ -671,9 +579,7 @@ function mapFdSquad(squad) {
     let age = 25;
     if (p.dateOfBirth) {
       const dob = new Date(p.dateOfBirth);
-      if (!Number.isNaN(dob.getTime())) {
-        age = Math.floor((Date.now() - dob.getTime()) / (365.25 * 24 * 3600 * 1000));
-      }
+      if (!Number.isNaN(dob.getTime())) age = Math.floor((Date.now() - dob.getTime()) / (365.25 * 24 * 3600 * 1000));
     }
     age = clamp(age, 16, 43);
     const pos = mapFdPosition(p.position);
@@ -694,20 +600,22 @@ function mapFdSquad(squad) {
       goalWeight = 0;
       impact = gkRank === 1 ? 1.5 : 0.85;
     }
-    return { name: p.name, pos, age, goalWeight, impact, penRate: pos === 'FW' ? 0.81 : pos === 'GK' ? 0.24 : 0.74 };
+    return {
+      name: p.name, pos, age, goalWeight, impact,
+      penRate: pos === 'FW' ? 0.81 : pos === 'GK' ? 0.24 : 0.74,
+      starts10: 0, mins10: 0, isStarter: false
+    };
   });
   players.sort((a, b) => (posOrder[a.pos] - posOrder[b.pos]) || (b.goalWeight - a.goalWeight));
   return players;
 }
 
 async function fetchFootballDataOrg(apiKey) {
-  const byLeague = new Map(); // leagueId -> array of fdTeam
-  const allFdTeams = [];
+  const byLeague = new Map();
   const uclTeams = [];
-
   if (!apiKey) {
     console.log('[INFO] FOOTBALL_DATA_API_KEY bos; resmi API atlandi.');
-    return { byLeague, allFdTeams, uclTeams };
+    return { byLeague, uclTeams };
   }
 
   const targets = [
@@ -722,20 +630,10 @@ async function fetchFootballDataOrg(apiKey) {
         const res = await fetch(`https://api.football-data.org/v4/competitions/${t.code}/teams`, {
           headers: { 'X-Auth-Token': apiKey }
         });
-        if (res.ok) {
-          data = await res.json();
-          break;
-        }
-        if (res.status === 429) {
-          console.warn(`[WAIT] football-data.org ${t.code} rate limit (429), 15 sn bekleniyor...`);
-          await sleep(15000);
-          continue;
-        }
-        console.warn(`[WARN] football-data.org ${t.code}: HTTP ${res.status}`);
+        if (res.ok) { data = await res.json(); break; }
+        if (res.status === 429) { await sleep(15000); continue; }
         break;
-      } catch (err) {
-        console.warn(`[WARN] football-data.org ${t.code} hata:`, err.message);
-      }
+      } catch (_) {}
     }
 
     if (data && Array.isArray(data.teams)) {
@@ -746,23 +644,17 @@ async function fetchFootballDataOrg(apiKey) {
         tla: (item.tla || '').toUpperCase(),
         players: Array.isArray(item.squad) && item.squad.length > 0 ? mapFdSquad(item.squad) : null
       }));
-      console.log(`[OK] football-data.org ${t.code}: ${mapped.length} takim cekildi.`);
-
-      if (t.code === 'CL') {
-        uclTeams.push(...mapped);
-      } else {
-        byLeague.set(t.leagueId, mapped);
-      }
-      allFdTeams.push(...mapped);
+      console.log(`[OK] football-data.org ${t.code}: ${mapped.length} takim.`);
+      if (t.code === 'CL') uclTeams.push(...mapped);
+      else byLeague.set(t.leagueId, mapped);
     }
-    await sleep(6500); // Ucretsiz API limiti: 10 istek/dakika
+    await sleep(6500);
   }
-
-  return { byLeague, allFdTeams, uclTeams };
+  return { byLeague, uclTeams };
 }
 
 /* ============================================================================
- * KATMAN 3: ESPN ACIK JSON (Temiz Tarayici Basligi + Hata Loglamali)
+ * KATMAN 3: ESPN TAM KADRO + SON 10 MAC ILK 11 / SURE / DEGISIKLIK / DURAN TOP
  * ========================================================================== */
 
 async function fetchEspnJson(url, label) {
@@ -770,11 +662,11 @@ async function fetchEspnJson(url, label) {
     try {
       const res = await fetch(url, { headers: BROWSER_HEADERS });
       if (res.ok) return await res.json();
-      if (attempt === 1) console.warn(`[ESPN WARN] ${label}: HTTP ${res.status}`);
+      if (attempt === 1 && res.status !== 404) console.warn(`[ESPN WARN] ${label}: HTTP ${res.status}`);
     } catch (err) {
       if (attempt === 1) console.warn(`[ESPN ERR] ${label}: ${err.message}`);
     }
-    await sleep(400);
+    await sleep(300);
   }
   return null;
 }
@@ -800,7 +692,6 @@ async function fetchEspnLeagueTeams(espnSlug) {
 }
 
 async function fetchEspnUefaCupTeams(cup) {
-  // Hem site.web.api.espn.com hem site.api.espn.com dene
   let stJson = await fetchEspnJson(
     `https://site.web.api.espn.com/apis/v2/sports/soccer/${cup.espnSlug}/standings`,
     `standings-web/${cup.espnSlug}`
@@ -857,8 +748,7 @@ async function fetchEspnUefaCupTeams(cup) {
       }
     }
   }
-
-  console.log(`[INFO] ESPN ${cup.code}: ${byId.size} takim bulundu.`);
+  console.log(`[INFO] ESPN ${cup.code}: ${byId.size} takim.`);
   return [...byId.values()];
 }
 
@@ -912,7 +802,6 @@ async function fetchEspnRoster(espnSlug, teamId) {
   }
 
   const seen = new Set();
-  const posOrder = { GK: 0, DF: 1, MF: 2, FW: 3 };
   const players = [];
 
   for (const { ath, groupLabel } of flat) {
@@ -949,13 +838,293 @@ async function fetchEspnRoster(espnSlug, teamId) {
     players.push({
       name, pos, age, goalWeight, impact,
       penRate: pos === 'FW' ? 0.81 : pos === 'GK' ? 0.24 : 0.74,
-      _sortApps: st.starts * 2 + st.appearances + st.goals * 3
+      starts10: Math.min(10, st.starts),
+      mins10: Math.min(900, st.starts * 78 + Math.max(0, st.appearances - st.starts) * 24),
+      isStarter: false
     });
   }
 
-  players.sort((a, b) => (posOrder[a.pos] - posOrder[b.pos]) || (b._sortApps - a._sortApps) || (b.goalWeight - a.goalWeight));
-  players.forEach(p => { delete p._sortApps; });
   return players.length >= 8 ? players : null;
+}
+
+/**
+ * Son 80 gunun tamamlanan maclarini cekip her takimin son 10 macindan:
+ * - Gercek Ilk 11 ve dakika (starts10, mins10)
+ * - Gercek oyuncu degisikligi aliskanliklari (outName -> inName, avgMin, count)
+ * - Duran top golleri (kafa/korner/serbest vurus)
+ * verilerini cikarir.
+ */
+async function collectLast10MatchLineupsAndSubs(leagues) {
+  const end = new Date();
+  const start = new Date(Date.now() - 80 * 24 * 3600 * 1000);
+  const fmt = (d) => d.toISOString().slice(0, 10).replace(/-/g, '');
+  const range = `${fmt(start)}-${fmt(end)}`;
+
+  const teamEventMap = new Map(); // espnTeamId -> [{ eventId, slug, date }]
+  const allEvents = new Map(); // eventId -> { eventId, slug }
+
+  for (const lg of leagues) {
+    const sb = await fetchEspnJson(
+      `https://site.api.espn.com/apis/site/v2/sports/soccer/${lg.espnSlug}/scoreboard?dates=${range}&limit=200`,
+      `scoreboard/${lg.espnSlug}`
+    );
+    const events = (sb?.events || []).filter(ev => ev?.status?.type?.completed);
+    events.sort((a, b) => new Date(b.date) - new Date(a.date));
+
+    for (const ev of events) {
+      const eid = String(ev.id);
+      const comps = ev.competitions?.[0]?.competitors || [];
+      for (const c of comps) {
+        const tid = String(c.team?.id || c.id || '');
+        if (!tid) continue;
+        if (!teamEventMap.has(tid)) teamEventMap.set(tid, []);
+        const list = teamEventMap.get(tid);
+        if (list.length < 10) {
+          list.push({ eventId: eid, slug: lg.espnSlug, date: ev.date });
+          allEvents.set(eid, { eventId: eid, slug: lg.espnSlug });
+        }
+      }
+    }
+  }
+
+  console.log(`[INFO] Son 10 mac kadro/degisiklik analizi icin ${allEvents.size} benzersiz mac ozeti cekiliyor...`);
+
+  // Takim bazli toplayicilar
+  const teamTelemetry = new Map();
+  const getTel = (tid) => {
+    if (!teamTelemetry.has(tid)) {
+      teamTelemetry.set(tid, {
+        matchesParsed: 0,
+        playerStats: new Map(), // normPlayerName -> { name, pos, starts, mins, goals, assists }
+        subPairs: new Map(),    // "outNorm->inNorm" -> { outName, inName, count, minSum }
+        spGoalsFor: 0,
+        spGoalsAgainst: 0
+      });
+    }
+    return teamTelemetry.get(tid);
+  };
+
+  const eventList = [...allEvents.values()];
+  await runPool(eventList, 12, async (evInfo) => {
+    const sum = await fetchEspnJson(
+      `https://site.api.espn.com/apis/site/v2/sports/soccer/${evInfo.slug}/summary?event=${evInfo.eventId}`,
+      `summary/${evInfo.eventId}`
+    );
+    if (!sum || !Array.isArray(sum.rosters)) return;
+
+    const teamIdsInMatch = [];
+    for (const rTeam of sum.rosters) {
+      const tid = String(rTeam.team?.id || '');
+      if (!tid) continue;
+      teamIdsInMatch.push(tid);
+      const tel = getTel(tid);
+      if (tel.matchesParsed >= 10) continue;
+      tel.matchesParsed++;
+
+      const rosterArr = rTeam.roster || [];
+      for (const entry of rosterArr) {
+        const ath = entry.athlete || {};
+        const pName = (ath.displayName || ath.fullName || '').trim();
+        if (!pName) continue;
+        const pKey = cleanAscii(pName).replace(/\s+/g, '');
+        const pos = mapEspnPosition(entry.position || ath.position);
+        const isStarter = Boolean(entry.starter);
+        const subbedIn = Boolean(entry.subbedIn);
+        const subbedOut = Boolean(entry.subbedOut);
+
+        let mins = 0;
+        let goals = 0;
+        let assists = 0;
+        for (const st of (entry.stats || [])) {
+          const sn = (st.name || '').toLowerCase();
+          const sv = Number(st.value);
+          if (!Number.isFinite(sv)) continue;
+          if (sn === 'minutesplayed' || sn === 'minutes') mins = Math.max(mins, sv);
+          else if (sn === 'totalgoals' || sn === 'goals') goals = Math.max(goals, sv);
+          else if (sn === 'goalassists' || sn === 'assists') assists = Math.max(assists, sv);
+        }
+        if (mins === 0) {
+          if (isStarter && !subbedOut) mins = 90;
+          else if (isStarter && subbedOut) mins = 68;
+          else if (subbedIn) mins = 22;
+        }
+
+        if (!tel.playerStats.has(pKey)) {
+          tel.playerStats.set(pKey, { name: pName, pos, starts: 0, mins: 0, goals: 0, assists: 0 });
+        }
+        const ps = tel.playerStats.get(pKey);
+        if (isStarter) ps.starts += 1;
+        ps.mins += mins;
+        ps.goals += goals;
+        ps.assists += assists;
+      }
+    }
+
+    // KeyEvents icinden oyuncu degisiklikleri ve duran top golleri
+    const keyEvents = sum.keyEvents || sum.details || [];
+    for (const ke of keyEvents) {
+      const tid = String(ke.team?.id || '');
+      if (!tid || !teamTelemetry.has(tid)) continue;
+      const tel = getTel(tid);
+      const typeTxt = `${ke.type?.text || ''} ${ke.text || ''}`.toLowerCase();
+      const clockVal = num(ke.clock?.value, 0);
+      const minute = clockVal > 130 ? Math.round(clockVal / 60) : (clockVal || parseInt(ke.clock?.displayValue || '70', 10) || 70);
+
+      // Oyuncu degisikligi yakalama
+      if (typeTxt.includes('substitution')) {
+        let inName = null;
+        let outName = null;
+        const m = (ke.text || '').match(/Substitution[^.]*\.\s*(.+?)\s+replaces\s+(.+?)(?:\.|$)/i)
+               || (ke.text || '').match(/(.+?)\s+replaces\s+(.+?)(?:\.|$)/i);
+        if (m) {
+          inName = m[1].trim();
+          outName = m[2].trim();
+        } else if (Array.isArray(ke.participants) && ke.participants.length >= 2) {
+          inName = ke.participants[0]?.athlete?.displayName || null;
+          outName = ke.participants[1]?.athlete?.displayName || null;
+        }
+        if (inName && outName && minute >= 30 && minute <= 90) {
+          const pairKey = `${cleanAscii(outName).replace(/\s+/g, '')}->${cleanAscii(inName).replace(/\s+/g, '')}`;
+          if (!tel.subPairs.has(pairKey)) {
+            tel.subPairs.set(pairKey, { outName, inName, count: 0, minSum: 0 });
+          }
+          const sp = tel.subPairs.get(pairKey);
+          sp.count += 1;
+          sp.minSum += minute;
+        }
+      }
+
+      // Duran top golleri (kafa, korner, frikik, penalti haric)
+      if ((ke.scoringPlay || typeTxt.includes('goal')) && !typeTxt.includes('penalty')) {
+        if (typeTxt.includes('header') || typeTxt.includes('corner') || typeTxt.includes('free kick') || typeTxt.includes('set piece')) {
+          tel.spGoalsFor += 1;
+          const oppId = teamIdsInMatch.find(id => id !== tid);
+          if (oppId && teamTelemetry.has(oppId)) {
+            getTel(oppId).spGoalsAgainst += 1;
+          }
+        }
+      }
+    }
+  });
+
+  return teamTelemetry;
+}
+
+/**
+ * Bir takimin kadrosunu son 10 mac verileriyle birlestirip:
+ * - As Ilk 11'i (1 Kaleci + 10 Saha oyuncusu) isaretler
+ * - Oyuncu degisikligi aliskanliklarini (subPatterns) olusturur
+ */
+function finalizeStartingXIAndSubs(players, telemetry) {
+  if (!Array.isArray(players) || players.length === 0) return { players: [], subPatterns: [] };
+
+  // 1) Son 10 mac mac-ozeti telemetrisi varsa oyunculara isle
+  if (telemetry && telemetry.matchesParsed >= 3) {
+    for (const p of players) {
+      const pk = cleanAscii(p.name).replace(/\s+/g, '');
+      const st = telemetry.playerStats.get(pk);
+      if (st) {
+        p.starts10 = Math.min(10, st.starts);
+        p.mins10 = Math.min(900, st.mins);
+        if (p.pos !== 'GK') {
+          p.goalWeight = Math.round(clamp(
+            (p.pos === 'FW' ? 7 : p.pos === 'MF' ? 4 : 2) + st.goals * 7 + st.assists * 2.5 + (st.mins / 90) * 1.5,
+            2, 46
+          ));
+        }
+        p.impact = Number(clamp(0.82 + (st.starts / 10) * 0.55 + st.goals * 0.06, 0.80, 1.75).toFixed(2));
+      }
+    }
+  }
+
+  // 2) As Ilk 11 secimi: 1 en cok oynayan kaleci + 10 en cok sure alan/11 baslayan saha oyuncusu
+  const scoreFn = (p) => (p.starts10 || 0) * 95 + (p.mins10 || 0) + (p.impact || 1) * 20;
+  const gks = players.filter(p => p.pos === 'GK').sort((a, b) => scoreFn(b) - scoreFn(a));
+  const outfield = players.filter(p => p.pos !== 'GK').sort((a, b) => scoreFn(b) - scoreFn(a));
+
+  const starterSet = new Set();
+  if (gks[0]) starterSet.add(gks[0].name);
+  outfield.slice(0, 10).forEach(p => starterSet.add(p.name));
+
+  const posOrder = { GK: 0, DF: 1, MF: 2, FW: 3 };
+  for (const p of players) {
+    p.isStarter = starterSet.has(p.name);
+  }
+
+  // As Ilk 11 en ustte (KL -> DF -> MF -> FV), altinda Yedekler (KL -> DF -> MF -> FV)
+  players.sort((a, b) => {
+    if (a.isStarter !== b.isStarter) return a.isStarter ? -1 : 1;
+    return (posOrder[a.pos] - posOrder[b.pos]) || (scoreFn(b) - scoreFn(a));
+  });
+
+  // 3) Oyuncu degisikligi aliskanliklari (subPatterns)
+  const subPatterns = [];
+  const validNames = new Set(players.map(p => p.name));
+  const findPlayerByLooseName = (rawNm) => {
+    if (validNames.has(rawNm)) return rawNm;
+    const targetK = cleanAscii(rawNm).replace(/\s+/g, '');
+    let best = null;
+    for (const p of players) {
+      const pk = cleanAscii(p.name).replace(/\s+/g, '');
+      if (pk === targetK || (targetK.length >= 5 && (pk.includes(targetK) || targetK.includes(pk)))) {
+        best = p.name;
+        break;
+      }
+    }
+    return best;
+  };
+
+  if (telemetry && telemetry.subPairs.size > 0) {
+    const sortedPairs = [...telemetry.subPairs.values()].sort((a, b) => b.count - a.count);
+    const usedOut = new Set();
+    const usedIn = new Set();
+    for (const sp of sortedPairs) {
+      const outMatch = findPlayerByLooseName(sp.outName);
+      const inMatch = findPlayerByLooseName(sp.inName);
+      if (!outMatch || !inMatch || outMatch === inMatch) continue;
+      if (usedOut.has(outMatch) || usedIn.has(inMatch)) continue;
+      const outObj = players.find(p => p.name === outMatch);
+      const inObj = players.find(p => p.name === inMatch);
+      if (!outObj?.isStarter || inObj?.isStarter) continue;
+
+      subPatterns.push({
+        outName: outMatch,
+        inName: inMatch,
+        avgMin: Math.round(clamp(sp.minSum / Math.max(1, sp.count), 55, 86)),
+        count: sp.count
+      });
+      usedOut.add(outMatch);
+      usedIn.add(inMatch);
+      if (subPatterns.length >= 4) break;
+    }
+  }
+
+  // Eger mac ozeti degisiklikleri 3'ten azsa, en cok dakika alan yedekleri mevkisine uygun ilk 11 ile eslestir
+  if (subPatterns.length < 3) {
+    const usedOut = new Set(subPatterns.map(s => s.outName));
+    const usedIn = new Set(subPatterns.map(s => s.inName));
+    const benchOutfield = players.filter(p => !p.isStarter && p.pos !== 'GK' && !usedIn.has(p.name));
+    const starterOutfield = players.filter(p => p.isStarter && p.pos !== 'GK' && !usedOut.has(p.name))
+      .sort((a, b) => (a.mins10 || 600) - (b.mins10 || 600)); // en erken cikan as oyuncular once
+
+    const defaultMins = [63, 71, 78, 83];
+    for (const stP of starterOutfield) {
+      if (subPatterns.length >= 4) break;
+      const subP = benchOutfield.find(b => b.pos === stP.pos && !usedIn.has(b.name))
+                || benchOutfield.find(b => !usedIn.has(b.name));
+      if (!subP) break;
+      subPatterns.push({
+        outName: stP.name,
+        inName: subP.name,
+        avgMin: defaultMins[subPatterns.length] || 75,
+        count: 1
+      });
+      usedOut.add(stP.name);
+      usedIn.add(subP.name);
+    }
+  }
+
+  return { players, subPatterns };
 }
 
 async function runPool(items, concurrency, fn) {
@@ -965,7 +1134,7 @@ async function runPool(items, concurrency, fn) {
     while (cursor < items.length) {
       const idx = cursor++;
       results[idx] = await fn(items[idx], idx);
-      await sleep(80);
+      await sleep(60);
     }
   }
   await Promise.all(Array.from({ length: Math.min(concurrency, items.length) }, worker));
@@ -973,7 +1142,7 @@ async function runPool(items, concurrency, fn) {
 }
 
 function isNonPlaceholderSquad(players) {
-  if (!Array.isArray(players) || players.length < 5) return false;
+  if (!Array.isArray(players) || players.length < 11) return false;
   const fakeCount = players.filter(p => /#(4|5|9|10|11)\b|As Kaleci|Stoper #|Kaleci$|Defans$|Orta Saha$|Forvet$/i.test(p.name || '')).length;
   return fakeCount < players.length / 2;
 }
@@ -993,10 +1162,11 @@ async function main() {
     }
   }
 
-  // 1) Katman 2 (football-data.org resmi API) ve Katman 3 (ESPN UEFA Kupalari) cek
-  const [fdData, espnUefaLists] = await Promise.all([
+  // 1) Resmi API + ESPN UEFA Kupalari + Son 10 Mac Lineup/Sub Telemetrisi
+  const [fdData, espnUefaLists, telemetryMap] = await Promise.all([
     fetchFootballDataOrg(process.env.FOOTBALL_DATA_API_KEY),
-    Promise.all(UEFA_CUPS.map(cup => fetchEspnUefaCupTeams(cup)))
+    Promise.all(UEFA_CUPS.map(cup => fetchEspnUefaCupTeams(cup))),
+    collectLast10MatchLineupsAndSubs(LEAGUES)
   ]);
 
   const espnUefaAll = [];
@@ -1018,8 +1188,6 @@ async function main() {
   const addedKeysGlobal = new Set();
   const addedEspnIds = new Set();
   const rosterTasks = [];
-  let fdMatchedTotal = 0;
-  let espnMatchedTotal = 0;
 
   // 2) 10 Avrupa Ligini isle
   for (const league of LEAGUES) {
@@ -1041,50 +1209,38 @@ async function main() {
     const matchRecords = buildTeamMatchRecords(csvFetched.rows);
     const leagueEntries = [];
     for (const [teamName, recs] of matchRecords.entries()) {
-      const stats = weightedLast10(recs);
-      if (stats) leagueEntries.push({ teamName, stats });
+      const bundle = buildVenueProfiles(recs);
+      if (bundle) leagueEntries.push({ teamName, bundle });
     }
-    assignLeagueRelativeTactics(leagueEntries);
+    assignAllLeagueProfilesTactics(leagueEntries);
 
     const fdLeaguePool = fdData.byLeague.get(league.id) || [];
     const usedFdIds = new Set();
     const usedEspnIds = new Set();
-    let lgFdOk = 0;
-    let lgEspnOk = 0;
 
-    for (const { teamName, stats, standingIdx } of leagueEntries) {
+    for (const { teamName, bundle, standingIdx } of leagueEntries) {
       const csvCk = canonicalKey(teamName);
 
-      // A) football-data.org eslesmesi (once kendi ligi, sonra UCL havuzu - ornegin GS/FB/Brugge/Olympiakos icin!)
       let fdMatch = findBestCandidate(teamName, fdLeaguePool, x => [x.shortName, x.name], usedFdIds);
       if (!fdMatch && fdData.uclTeams.length > 0) {
         fdMatch = findBestCandidate(teamName, fdData.uclTeams, x => [x.shortName, x.name]);
       }
-      if (fdMatch) {
-        usedFdIds.add(fdMatch.id);
-        lgFdOk++;
-        fdMatchedTotal++;
-      }
+      if (fdMatch) usedFdIds.add(fdMatch.id);
 
-      // B) ESPN eslesmesi
       const espnMatch = findBestCandidate(
         fdMatch?.shortName || teamName,
         espnLeagueTeams,
         x => [x.shortDisplayName, x.displayName, x.name],
         usedEspnIds
       );
-      if (espnMatch) {
-        usedEspnIds.add(espnMatch.id);
-        lgEspnOk++;
-        espnMatchedTotal++;
-      }
+      if (espnMatch) usedEspnIds.add(espnMatch.id);
 
       const baseDisplay = espnMatch?.shortDisplayName || fdMatch?.shortName || teamName;
       const ck = canonicalKey(baseDisplay) || csvCk;
       const displayName = DISPLAY_OVERRIDES[ck] || DISPLAY_OVERRIDES[csvCk] || baseDisplay;
       const existingTeam = existingByKey.get(`${league.id}:${ck}`) || existingByKey.get(`${league.id}:${csvCk}`);
 
-      // C) UEFA Kupasi etiketi (Kesin oncelik: Resmi UCL API -> ESPN UCL/UEL/UECL -> Lig Siralamasi Yedegi)
+      // UEFA Kupasi etiketi
       let uefaCup = null;
       if (hasOfficialFdUcl && findBestCandidate(displayName, fdData.uclTeams, x => [x.shortName, x.name])) {
         uefaCup = 'UCL';
@@ -1094,8 +1250,6 @@ async function main() {
         const uMatch = findBestCandidate(displayName, espnUefaAll, x => [x.shortDisplayName, x.displayName, x.name]);
         if (uMatch) uefaCup = uMatch.cupCode;
       }
-
-      // Eger ESPN UEL/UECL bos donduyse (veya UCL API yoksa) lig puan tablosundan kontenjan ata
       if (!uefaCup) {
         if (!hasOfficialFdUcl && espnUefaAll.length === 0 && standingIdx < league.uclSlots) uefaCup = 'UCL';
         else if (!hasEspnUel && standingIdx >= league.uclSlots && standingIdx < league.uclSlots + league.uelSlots) uefaCup = 'UEL';
@@ -1114,7 +1268,17 @@ async function main() {
         0.68, 1.00
       ).toFixed(2));
 
-      // Kadro onceligi: football-data.org resmi tam kadro -> (ESPN sonra ustune gercek gol agirlikli yazacak) -> mevcut gercek kadro
+      // ESPN mac ozetlerinden duran top gol katsayisi zenginlestirmesi
+      const tel = espnMatch ? telemetryMap.get(espnMatch.id) : null;
+      if (tel && tel.matchesParsed >= 4) {
+        const spForBoost = clamp((tel.spGoalsFor / tel.matchesParsed) * 0.45, 0, 0.25);
+        const spAgBoost = clamp((tel.spGoalsAgainst / tel.matchesParsed) * 0.45, 0, 0.25);
+        [bundle.overall, bundle.homeProfile, bundle.awayProfile].forEach(prof => {
+          prof.setPieceFor = Number(clamp(prof.setPieceFor + spForBoost - 0.07, 0.72, 1.45).toFixed(2));
+          prof.setPieceAgainst = Number(clamp(prof.setPieceAgainst + spAgBoost - 0.07, 0.72, 1.45).toFixed(2));
+        });
+      }
+
       const initialPlayers = fdMatch?.players
         || (isNonPlaceholderSquad(existingTeam?.players) ? existingTeam.players : []);
 
@@ -1132,9 +1296,13 @@ async function main() {
         penWonRate: existingTeam?.penWonRate || 0.21,
         penConcededRate: existingTeam?.penConcededRate || 0.17,
         gkPenaltySaveRate: existingTeam?.gkPenaltySaveRate || 0.24,
+        ...bundle.overall,
+        homeProfile: bundle.homeProfile,
+        awayProfile: bundle.awayProfile,
         players: initialPlayers,
-        _squadSource: fdMatch?.players ? 'fd' : (initialPlayers.length ? 'existing' : 'none'),
-        ...stats
+        subPatterns: [],
+        _espnId: espnMatch?.id || null,
+        _squadSource: fdMatch?.players ? 'fd' : (initialPlayers.length ? 'existing' : 'none')
       };
 
       finalTeams.push(teamObj);
@@ -1145,43 +1313,40 @@ async function main() {
         rosterTasks.push({ teamObj, slug: league.espnSlug, espnId: espnMatch.id });
       }
     }
-
-    console.log(`[MATCH] ${league.name}: ${leagueEntries.length} takim | football-data.org: ${lgFdOk} | ESPN: ${lgEspnOk}`);
   }
 
-  // 3A) Ilk 10 lig disindan resmi UCL (football-data.org) takimlarini ekle (Celtic, Salzburg, Shakhtar vb.)
-  let extraFdUcl = 0;
+  // 3) Ilk 10 lig disindan resmi UCL ve ESPN UEFA takimlarini ekle
   for (const uclT of fdData.uclTeams) {
     const ck = canonicalKey(uclT.shortName || uclT.name);
     if (addedKeysGlobal.has(ck) || findBestCandidate(uclT.shortName || uclT.name, finalTeams, x => [x.name])) continue;
     const palette = CLUB_PALETTES[ck];
     const fallbackCol = hashColor(ck);
+    const baseProf = {
+      formWeighted30: 20.2, xg: 1.72, xga: 1.24, gf: 1.78, ga: 1.20, finishingEff: 1.02, gkDelta: 0.04,
+      shots: 13.6, sot: 4.9, shotsAgainst: 11.4, corners: 5.3, cornersAgainst: 4.8, fouls: 12.1, yellows: 2.0, reds: 0.07,
+      possession: 52, ppda: 10.7, naturalOffBall: 'midblock', naturalOnBall: 'balanced', naturalTactic: 'counter',
+      highRecoveryPct: 21, dangerousTurnoverRisk: 0.47, lateStamina: 1.02, setPieceFor: 1.04, setPieceAgainst: 0.98, matchesCount: 10
+    };
     finalTeams.push({
       id: `EU_${ck.slice(0, 12)}`,
       code: (uclT.tla || (uclT.shortName || uclT.name).replace(/[^A-Za-z]/g, '').slice(0, 3) || 'UCL').slice(0, 3).toUpperCase(),
       name: DISPLAY_OVERRIDES[ck] || uclT.shortName || uclT.name,
-      leagueId: 'EU',
-      uefaCup: 'UCL',
-      leagueCoeff: 0.78,
-      clubCoeff: 0.83,
+      leagueId: 'EU', uefaCup: 'UCL', leagueCoeff: 0.78, clubCoeff: 0.83,
       colors: palette ? [palette[0], palette[1]] : fallbackCol,
       pattern: palette ? palette[2] : 'solid',
       corridors: { left: 33, center: 34, right: 33 },
-      formWeighted30: 20.2, xg: 1.72, xga: 1.24, gf: 1.78, ga: 1.20, finishingEff: 1.02, gkDelta: 0.04,
-      shots: 13.6, sot: 4.9, shotsAgainst: 11.4, corners: 5.3, fouls: 12.1, yellows: 2.0, reds: 0.07,
-      possession: 52, ppda: 10.7, naturalOffBall: 'midblock', naturalOnBall: 'balanced', naturalTactic: 'counter',
-      highRecoveryPct: 21, dangerousTurnoverRisk: 0.47, lateStamina: 1.02, matchesCount: 10,
       penWonRate: 0.21, penConcededRate: 0.17, gkPenaltySaveRate: 0.24,
+      ...baseProf,
+      homeProfile: { ...baseProf, xg: 1.92, xga: 1.08, ppda: 9.8, naturalOffBall: 'press', naturalOnBall: 'possession' },
+      awayProfile: { ...baseProf, xg: 1.50, xga: 1.42, ppda: 11.9, naturalOffBall: 'midblock', naturalOnBall: 'counter' },
       players: uclT.players || [],
+      subPatterns: [],
+      _espnId: null,
       _squadSource: uclT.players ? 'fd' : 'none'
     });
     addedKeysGlobal.add(ck);
-    extraFdUcl++;
   }
-  if (extraFdUcl > 0) console.log(`[OK] Ilk 10 lig disindan ${extraFdUcl} resmi UCL takimi eklendi.`);
 
-  // 3B) Ilk 10 lig disindan ESPN UEFA kupasi takimlarini ekle (UEL / UECL)
-  let extraEspnCup = 0;
   for (const ct of espnUefaAll) {
     const ck = canonicalKey(ct.shortDisplayName || ct.displayName);
     if (addedEspnIds.has(ct.id) || addedKeysGlobal.has(ck) || findBestCandidate(ct.shortDisplayName || ct.displayName, finalTeams, x => [x.name])) continue;
@@ -1191,101 +1356,99 @@ async function main() {
     const gaAvg = Number(clamp((ct.ga || gp * 1.4) / gp, 0.55, 2.45).toFixed(2));
     const ppg = clamp((ct.pts || gp * 1.3) / gp, 0.4, 2.7);
     const fallbackCol = hashColor(ck);
-    const teamObj = {
-      id: `EU_${ck.slice(0, 12)}`,
-      code: (ct.abbreviation || ct.shortDisplayName.replace(/[^A-Za-z]/g, '').slice(0, 3) || 'EUR').slice(0, 3).toUpperCase(),
-      name: DISPLAY_OVERRIDES[ck] || ct.shortDisplayName || ct.displayName,
-      leagueId: 'EU',
-      uefaCup: ct.cupCode,
-      leagueCoeff: cupDef?.defaultCoeff || 0.76,
-      clubCoeff: Number(clamp((cupDef?.defaultCoeff || 0.76) + (ppg - 1.3) * 0.05, 0.68, 0.90).toFixed(2)),
-      colors: [formatHex(ct.color, fallbackCol[0]), formatHex(ct.alternateColor, fallbackCol[1])],
-      pattern: 'solid',
-      corridors: { left: 33, center: 34, right: 33 },
+    const baseProf = {
       formWeighted30: Number((ppg * 10).toFixed(1)),
       xg: gfAvg, xga: gaAvg, gf: gfAvg, ga: gaAvg, finishingEff: 1.00, gkDelta: 0.02,
       shots: Number((10 + gfAvg * 2.6).toFixed(1)), sot: Number((3.4 + gfAvg * 1.2).toFixed(1)),
-      shotsAgainst: Number((9.5 + gaAvg * 2.5).toFixed(1)), corners: 5.1, fouls: 12.2, yellows: 2.1, reds: 0.07,
+      shotsAgainst: Number((9.5 + gaAvg * 2.5).toFixed(1)), corners: 5.1, cornersAgainst: 4.9, fouls: 12.2, yellows: 2.1, reds: 0.07,
       possession: Math.round(clamp(46 + (gfAvg - gaAvg) * 5, 40, 60)),
       ppda: Number(clamp(11.4 - (gfAvg - gaAvg) * 1.2, 8.6, 14.5).toFixed(1)),
       naturalOffBall: gfAvg - gaAvg >= 0.45 ? 'press' : gfAvg - gaAvg <= -0.45 ? 'lowblock' : 'midblock',
       naturalOnBall: gfAvg - gaAvg >= 0.45 ? 'possession' : gfAvg - gaAvg <= -0.35 ? 'counter' : 'balanced',
       naturalTactic: gfAvg - gaAvg >= 0.45 ? 'press' : 'counter',
-      highRecoveryPct: 21, dangerousTurnoverRisk: 0.48, lateStamina: 1.01, matchesCount: gp,
+      highRecoveryPct: 21, dangerousTurnoverRisk: 0.48, lateStamina: 1.01, setPieceFor: 1.02, setPieceAgainst: 1.00, matchesCount: gp
+    };
+    const teamObj = {
+      id: `EU_${ck.slice(0, 12)}`,
+      code: (ct.abbreviation || ct.shortDisplayName.replace(/[^A-Za-z]/g, '').slice(0, 3) || 'EUR').slice(0, 3).toUpperCase(),
+      name: DISPLAY_OVERRIDES[ck] || ct.shortDisplayName || ct.displayName,
+      leagueId: 'EU', uefaCup: ct.cupCode,
+      leagueCoeff: cupDef?.defaultCoeff || 0.76,
+      clubCoeff: Number(clamp((cupDef?.defaultCoeff || 0.76) + (ppg - 1.3) * 0.05, 0.68, 0.90).toFixed(2)),
+      colors: [formatHex(ct.color, fallbackCol[0]), formatHex(ct.alternateColor, fallbackCol[1])],
+      pattern: 'solid',
+      corridors: { left: 33, center: 34, right: 33 },
       penWonRate: 0.20, penConcededRate: 0.18, gkPenaltySaveRate: 0.24,
+      ...baseProf,
+      homeProfile: { ...baseProf, xg: Number((gfAvg * 1.12).toFixed(2)), xga: Number((gaAvg * 0.90).toFixed(2)), ppda: Number(clamp(baseProf.ppda - 0.9, 8.2, 14.0).toFixed(1)) },
+      awayProfile: { ...baseProf, xg: Number((gfAvg * 0.88).toFixed(2)), xga: Number((gaAvg * 1.12).toFixed(2)), ppda: Number(clamp(baseProf.ppda + 1.1, 9.0, 15.2).toFixed(1)) },
       players: [],
+      subPatterns: [],
+      _espnId: ct.id,
       _squadSource: 'none'
     };
     finalTeams.push(teamObj);
     addedEspnIds.add(ct.id);
     addedKeysGlobal.add(ck);
     rosterTasks.push({ teamObj, slug: ct.cupSlug, espnId: ct.id });
-    extraEspnCup++;
   }
-  if (extraEspnCup > 0) console.log(`[OK] Ilk 10 lig disindan ${extraEspnCup} ESPN UEFA takimi eklendi.`);
 
-  // 4) ESPN tam kadrolarini cek (ozellikle Super Lig, Belcika, Yunanistan ve gercek sezon gol agirliklari icin)
-  let espnRosterOk = 0;
+  // 4) ESPN tam kadrolarini cek
   if (rosterTasks.length > 0) {
-    console.log(`[INFO] ${rosterTasks.length} takim icin ESPN tam kadro + sezon istatistigi cekiliyor...`);
     await runPool(rosterTasks, 8, async (task) => {
       const espnPlayers = await fetchEspnRoster(task.slug, task.espnId);
       if (espnPlayers && espnPlayers.length >= 10) {
-        // ESPN'de gercek sezon mac/gol verisi oldugu icin futbolcu siralama/agirligi daha isabetli;
-        // ancak fd'de daha fazla oyuncu varsa sadece kadro bos veya ESPN gercekten zenginse uygula
         if (task.teamObj._squadSource !== 'fd' || espnPlayers.length >= 18) {
           task.teamObj.players = espnPlayers;
           task.teamObj._squadSource = 'espn';
         }
-        espnRosterOk++;
       }
     });
   }
 
-  // 5) Son temizlik ve ozet
-  let countFd = 0, countEspn = 0, countExisting = 0, countFallback = 0, totalPlayers = 0;
+  // 5) Her takim icin As Ilk 11 + Oyuncu Degisikligi Aliskanliklarini sonuclandir
+  let subsFoundTeams = 0;
   for (const t of finalTeams) {
-    const src = t._squadSource;
+    const tel = t._espnId ? telemetryMap.get(t._espnId) : null;
+    delete t._espnId;
     delete t._squadSource;
-    if (!Array.isArray(t.players) || t.players.length === 0) {
+
+    if (!Array.isArray(t.players) || t.players.length < 11) {
       t.players = [
-        { name: `${t.name} As Kaleci`, pos: 'GK', age: 28, goalWeight: 0, impact: 1.4, penRate: 0.24 },
-        { name: `${t.name} Stoper #4`, pos: 'DF', age: 27, goalWeight: 3, impact: 1.2, penRate: 0.65 },
-        { name: `${t.name} Stoper #5`, pos: 'DF', age: 26, goalWeight: 3, impact: 1.1, penRate: 0.64 },
-        { name: `${t.name} Sağ Bek #2`, pos: 'DF', age: 25, goalWeight: 2, impact: 1.0, penRate: 0.68 },
-        { name: `${t.name} Sol Bek #3`, pos: 'DF', age: 26, goalWeight: 2, impact: 1.0, penRate: 0.68 },
-        { name: `${t.name} Orta Saha #6`, pos: 'MF', age: 27, goalWeight: 6, impact: 1.2, penRate: 0.72 },
-        { name: `${t.name} Orta Saha #8`, pos: 'MF', age: 26, goalWeight: 10, impact: 1.2, penRate: 0.75 },
-        { name: `${t.name} On Numara #10`, pos: 'MF', age: 27, goalWeight: 14, impact: 1.3, penRate: 0.79 },
-        { name: `${t.name} Kanat #7`, pos: 'FW', age: 25, goalWeight: 18, impact: 1.3, penRate: 0.77 },
-        { name: `${t.name} Kanat #11`, pos: 'FW', age: 24, goalWeight: 18, impact: 1.3, penRate: 0.77 },
-        { name: `${t.name} Santrfor #9`, pos: 'FW', age: 27, goalWeight: 30, impact: 1.5, penRate: 0.82 }
+        { name: `${t.name} As Kaleci`, pos: 'GK', age: 28, goalWeight: 0, impact: 1.4, penRate: 0.24, starts10: 10, mins10: 900, isStarter: true },
+        { name: `${t.name} Stoper #4`, pos: 'DF', age: 27, goalWeight: 3, impact: 1.2, penRate: 0.65, starts10: 10, mins10: 880, isStarter: true },
+        { name: `${t.name} Stoper #5`, pos: 'DF', age: 26, goalWeight: 3, impact: 1.1, penRate: 0.64, starts10: 9, mins10: 810, isStarter: true },
+        { name: `${t.name} Sağ Bek #2`, pos: 'DF', age: 25, goalWeight: 2, impact: 1.0, penRate: 0.68, starts10: 9, mins10: 790, isStarter: true },
+        { name: `${t.name} Sol Bek #3`, pos: 'DF', age: 26, goalWeight: 2, impact: 1.0, penRate: 0.68, starts10: 8, mins10: 740, isStarter: true },
+        { name: `${t.name} Orta Saha #6`, pos: 'MF', age: 27, goalWeight: 6, impact: 1.2, penRate: 0.72, starts10: 9, mins10: 780, isStarter: true },
+        { name: `${t.name} Orta Saha #8`, pos: 'MF', age: 26, goalWeight: 10, impact: 1.2, penRate: 0.75, starts10: 8, mins10: 710, isStarter: true },
+        { name: `${t.name} On Numara #10`, pos: 'MF', age: 27, goalWeight: 14, impact: 1.3, penRate: 0.79, starts10: 8, mins10: 690, isStarter: true },
+        { name: `${t.name} Kanat #7`, pos: 'FW', age: 25, goalWeight: 18, impact: 1.3, penRate: 0.77, starts10: 8, mins10: 680, isStarter: true },
+        { name: `${t.name} Kanat #11`, pos: 'FW', age: 24, goalWeight: 18, impact: 1.3, penRate: 0.77, starts10: 8, mins10: 670, isStarter: true },
+        { name: `${t.name} Santrfor #9`, pos: 'FW', age: 27, goalWeight: 30, impact: 1.5, penRate: 0.82, starts10: 9, mins10: 760, isStarter: true },
+        { name: `${t.name} Yedek Orta Saha #14`, pos: 'MF', age: 23, goalWeight: 7, impact: 0.95, penRate: 0.72, starts10: 2, mins10: 240, isStarter: false },
+        { name: `${t.name} Yedek Kanat #17`, pos: 'FW', age: 22, goalWeight: 13, impact: 0.95, penRate: 0.76, starts10: 2, mins10: 220, isStarter: false },
+        { name: `${t.name} Yedek Forvet #19`, pos: 'FW', age: 23, goalWeight: 15, impact: 1.0, penRate: 0.78, starts10: 1, mins10: 190, isStarter: false }
       ];
-      countFallback++;
-    } else if (src === 'espn') countEspn++;
-    else if (src === 'fd') countFd++;
-    else countExisting++;
-    totalPlayers += t.players.length;
+    }
+
+    const res = finalizeStartingXIAndSubs(t.players, tel);
+    t.players = res.players;
+    t.subPatterns = res.subPatterns;
+    if (res.subPatterns.length > 0) subsFoundTeams++;
   }
 
   finalTeams.sort((a, b) => a.name.localeCompare(b.name, 'tr'));
 
-  const uclCount = finalTeams.filter(t => t.uefaCup === 'UCL').length;
-  const uelCount = finalTeams.filter(t => t.uefaCup === 'UEL').length;
-  const ueclCount = finalTeams.filter(t => t.uefaCup === 'UECL').length;
-  const trTeams = finalTeams.filter(t => t.leagueId === 'TR');
-  const trAvgSquad = trTeams.length ? Math.round(trTeams.reduce((s, t) => s + t.players.length, 0) / trTeams.length) : 0;
-
   const output = {
     updatedAt: new Date().toISOString(),
-    sourceNote: 'Hibrit v5: Football-Data.co.uk CSV + Football-Data.org Resmi API + ESPN Tam Kadro',
+    sourceNote: 'Hibrit v6: Son 10 Mac Ilk 11 + Degisiklik Aliskanligi + Ic/Dis Saha Karakteri + Duran Top',
     leagues: LEAGUES.map(({ id, name, country, coeff }) => ({ id, name, country, coeff })),
     teams: finalTeams
   };
 
   fs.writeFileSync(DATA_PATH, JSON.stringify(output, null, 2), 'utf-8');
-  console.log(`[DONE] ${finalTeams.length} takim | Toplam ${totalPlayers} oyuncu (ESPN: ${countEspn} takim, Resmi API: ${countFd} takim, Korunan: ${countExisting}, Sablon: ${countFallback})`);
-  console.log(`[DONE] Super Lig: ${trTeams.length} takim (Ort. ${trAvgSquad} oyuncu) | UCL: ${uclCount} | UEL: ${uelCount} | UECL: ${ueclCount}`);
+  console.log(`[DONE] ${finalTeams.length} takim yazildi | Degisiklik aliskanligi olusturulan: ${subsFoundTeams}/${finalTeams.length}`);
 }
 
 main().catch(err => {
