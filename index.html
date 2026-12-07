@@ -9,11 +9,15 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     body { background: #0b1120; color: #e2e8f0; font-family: Inter, system-ui, -apple-system, sans-serif; }
-    .glass { background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(148, 163, 184, 0.14); backdrop-filter: blur(12px); }
+    .glass { background: rgba(15, 23, 42, 0.88); border: 1px solid rgba(148, 163, 184, 0.14); backdrop-filter: blur(12px); }
     .tab-active { background: #10b981; color: #052e16; font-weight: 700; }
     .warn-yellow { background: rgba(234, 179, 8, 0.12); border: 1px solid rgba(234, 179, 8, 0.45); color: #fde047; }
     .warn-orange { background: rgba(249, 115, 22, 0.14); border: 1px solid rgba(249, 115, 22, 0.5); color: #fdba74; }
     .warn-red { background: rgba(239, 68, 68, 0.14); border: 1px solid rgba(239, 68, 68, 0.55); color: #fca5a5; }
+    .pos-GK { background: rgba(245, 158, 11, 0.18); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.35); }
+    .pos-DF { background: rgba(56, 189, 248, 0.16); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.35); }
+    .pos-MF { background: rgba(16, 185, 129, 0.16); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.35); }
+    .pos-FW { background: rgba(244, 63, 94, 0.16); color: #fda4af; border: 1px solid rgba(244, 63, 94, 0.35); }
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-thumb { background: #334155; border-radius: 99px; }
   </style>
@@ -56,24 +60,54 @@
           <div id="homeShield" class="shrink-0"></div>
           <select id="homeSelect" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm font-bold text-white focus:outline-none focus:border-emerald-500"></select>
         </div>
-        <div>
-          <label class="text-[11px] text-slate-400 block mb-1.5" data-i18n="tacticLabel">Oyun Planı</label>
-          <div class="grid grid-cols-2 gap-1.5" id="homeTactics"></div>
-          <div id="homeTacticWarn" class="hidden mt-2 text-xs px-3 py-2 rounded-xl"></div>
+
+        <!-- Dual-Axis Tactics -->
+        <div class="space-y-2.5 pt-1">
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="text-[11px] font-semibold text-slate-400" data-i18n="offBallLabel">Topsuz Oyun (Baskı)</label>
+              <span id="homeNatOff" class="text-[10px] text-slate-500"></span>
+            </div>
+            <div class="grid grid-cols-3 gap-1.5" id="homeOffBall"></div>
+          </div>
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="text-[11px] font-semibold text-slate-400" data-i18n="onBallLabel">Toplu Oyun (Hücum)</label>
+              <span id="homeNatOn" class="text-[10px] text-slate-500"></span>
+            </div>
+            <div class="grid grid-cols-3 gap-1.5" id="homeOnBall"></div>
+          </div>
+          <div id="homeTacticWarn" class="hidden text-xs px-3 py-2 rounded-xl"></div>
         </div>
+
         <div class="flex flex-wrap items-center gap-3 pt-1 text-xs text-slate-300">
           <label class="flex items-center gap-1.5 cursor-pointer">
             <input type="checkbox" id="homeFatigue" class="accent-emerald-500 rounded" />
             <span data-i18n="midweek">Hafta içi Avrupa/Kupa yorgunu</span>
           </label>
         </div>
-        <details class="bg-slate-900/60 rounded-xl p-2.5 border border-slate-800">
-          <summary class="text-xs font-semibold text-slate-300 cursor-pointer flex justify-between">
-            <span data-i18n="squadAge">Kadro & Yaş (Eksik İşaretle)</span>
-            <span id="homeAvgAge" class="text-emerald-400"></span>
-          </summary>
-          <div id="homePlayers" class="mt-2 space-y-1.5 max-h-44 overflow-y-auto pr-1 text-xs"></div>
-        </details>
+
+        <!-- Full Squad Panel -->
+        <div class="bg-slate-900/70 rounded-xl p-3 border border-slate-800 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-200" data-i18n="fullSquad">Tam Kadro (Eksik İşaretle)</span>
+            <span id="homeSquadSummary" class="text-[11px] font-semibold text-emerald-400"></span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <input id="homeSearch" type="text" placeholder="Oyuncu ara..." class="w-full bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1 text-xs text-white focus:outline-none focus:border-emerald-500" />
+            <button id="homeToggleAdd" class="shrink-0 px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-emerald-300 border border-slate-700">+ Ekle</button>
+          </div>
+          <div id="homeAddForm" class="hidden grid grid-cols-12 gap-1.5 bg-slate-950/90 p-2 rounded-lg border border-slate-800">
+            <input id="homeNewName" type="text" placeholder="Oyuncu Adı" class="col-span-5 bg-slate-900 border border-slate-700 rounded px-2 py-1 text-[11px] text-white" />
+            <select id="homeNewPos" class="col-span-3 bg-slate-900 border border-slate-700 rounded px-1 py-1 text-[11px] text-white">
+              <option value="FW">FV</option><option value="MF">OS</option><option value="DF">DF</option><option value="GK">KL</option>
+            </select>
+            <input id="homeNewAge" type="number" min="16" max="43" value="25" class="col-span-2 bg-slate-900 border border-slate-700 rounded px-1.5 py-1 text-[11px] text-white" />
+            <button id="homeAddSave" class="col-span-2 bg-emerald-500 text-slate-950 font-black rounded text-[11px]">OK</button>
+          </div>
+          <div class="flex items-center gap-1 text-[10px]" id="homePosFilter"></div>
+          <div id="homePlayers" class="space-y-1 max-h-60 overflow-y-auto pr-1 text-xs"></div>
+        </div>
       </div>
 
       <!-- Away Card -->
@@ -86,24 +120,54 @@
           <div id="awayShield" class="shrink-0"></div>
           <select id="awaySelect" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm font-bold text-white focus:outline-none focus:border-sky-500"></select>
         </div>
-        <div>
-          <label class="text-[11px] text-slate-400 block mb-1.5" data-i18n="tacticLabel">Oyun Planı</label>
-          <div class="grid grid-cols-2 gap-1.5" id="awayTactics"></div>
-          <div id="awayTacticWarn" class="hidden mt-2 text-xs px-3 py-2 rounded-xl"></div>
+
+        <!-- Dual-Axis Tactics -->
+        <div class="space-y-2.5 pt-1">
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="text-[11px] font-semibold text-slate-400" data-i18n="offBallLabel">Topsuz Oyun (Baskı)</label>
+              <span id="awayNatOff" class="text-[10px] text-slate-500"></span>
+            </div>
+            <div class="grid grid-cols-3 gap-1.5" id="awayOffBall"></div>
+          </div>
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="text-[11px] font-semibold text-slate-400" data-i18n="onBallLabel">Toplu Oyun (Hücum)</label>
+              <span id="awayNatOn" class="text-[10px] text-slate-500"></span>
+            </div>
+            <div class="grid grid-cols-3 gap-1.5" id="awayOnBall"></div>
+          </div>
+          <div id="awayTacticWarn" class="hidden text-xs px-3 py-2 rounded-xl"></div>
         </div>
+
         <div class="flex flex-wrap items-center gap-3 pt-1 text-xs text-slate-300">
           <label class="flex items-center gap-1.5 cursor-pointer">
             <input type="checkbox" id="awayFatigue" class="accent-sky-500 rounded" />
             <span data-i18n="midweek">Hafta içi Avrupa/Kupa yorgunu</span>
           </label>
         </div>
-        <details class="bg-slate-900/60 rounded-xl p-2.5 border border-slate-800">
-          <summary class="text-xs font-semibold text-slate-300 cursor-pointer flex justify-between">
-            <span data-i18n="squadAge">Kadro & Yaş (Eksik İşaretle)</span>
-            <span id="awayAvgAge" class="text-sky-400"></span>
-          </summary>
-          <div id="awayPlayers" class="mt-2 space-y-1.5 max-h-44 overflow-y-auto pr-1 text-xs"></div>
-        </details>
+
+        <!-- Full Squad Panel -->
+        <div class="bg-slate-900/70 rounded-xl p-3 border border-slate-800 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-200" data-i18n="fullSquad">Tam Kadro (Eksik İşaretle)</span>
+            <span id="awaySquadSummary" class="text-[11px] font-semibold text-sky-400"></span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <input id="awaySearch" type="text" placeholder="Oyuncu ara..." class="w-full bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1 text-xs text-white focus:outline-none focus:border-sky-500" />
+            <button id="awayToggleAdd" class="shrink-0 px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-sky-300 border border-slate-700">+ Ekle</button>
+          </div>
+          <div id="awayAddForm" class="hidden grid grid-cols-12 gap-1.5 bg-slate-950/90 p-2 rounded-lg border border-slate-800">
+            <input id="awayNewName" type="text" placeholder="Oyuncu Adı" class="col-span-5 bg-slate-900 border border-slate-700 rounded px-2 py-1 text-[11px] text-white" />
+            <select id="awayNewPos" class="col-span-3 bg-slate-900 border border-slate-700 rounded px-1 py-1 text-[11px] text-white">
+              <option value="FW">FV</option><option value="MF">OS</option><option value="DF">DF</option><option value="GK">KL</option>
+            </select>
+            <input id="awayNewAge" type="number" min="16" max="43" value="25" class="col-span-2 bg-slate-900 border border-slate-700 rounded px-1.5 py-1 text-[11px] text-white" />
+            <button id="awayAddSave" class="col-span-2 bg-sky-500 text-slate-950 font-black rounded text-[11px]">OK</button>
+          </div>
+          <div class="flex items-center gap-1 text-[10px]" id="awayPosFilter"></div>
+          <div id="awayPlayers" class="space-y-1 max-h-60 overflow-y-auto pr-1 text-xs"></div>
+        </div>
       </div>
     </section>
 
@@ -183,10 +247,8 @@
         </div>
       </div>
 
-      <!-- Live Stats Bars -->
       <div id="liveStats" class="space-y-2 text-xs"></div>
 
-      <!-- Commentary Feed -->
       <div class="bg-slate-950/70 rounded-xl p-3 border border-slate-800">
         <div class="flex items-center justify-between mb-2">
           <span class="text-xs font-bold text-slate-300">Canlı Maç Akışı</span>
@@ -230,7 +292,6 @@
       </div>
     </section>
 
-    <!-- Ad Placeholder (Clean, non-intrusive) -->
     <div class="rounded-xl border border-dashed border-slate-800 bg-slate-900/30 py-4 text-center text-[11px] text-slate-500">
       Reklam Alanı (Google AdSense yerleşimi için ayrılmıştır)
     </div>
@@ -243,11 +304,14 @@
         <h3 class="font-bold text-sm text-white">Kadro & Veri Paketi (JSON Düzenle / Yükle)</h3>
         <button id="closeEditorBtn" class="text-slate-400 hover:text-white text-sm font-bold">✕</button>
       </div>
-      <p class="text-xs text-slate-400">Takım güçlerini, oyuncu isimlerini ve yaşlarını buradan anında düzenleyebilir veya kendi JSON dosyanı yapıştırıp uygulayabilirsin.</p>
+      <p class="text-xs text-slate-400">Takım güçlerini, doğal oyun tarzlarını ve tam kadroları buradan düzenleyip uygulayabilir veya indirebilirsin.</p>
       <textarea id="jsonArea" class="w-full h-72 bg-slate-950 border border-slate-700 rounded-xl p-3 font-mono text-[11px] text-emerald-300 focus:outline-none"></textarea>
-      <div class="flex justify-end gap-2">
-        <button id="downloadJsonBtn" class="px-3 py-2 rounded-lg bg-slate-800 text-xs font-semibold text-slate-200 hover:bg-slate-700">JSON İndir</button>
-        <button id="applyJsonBtn" class="px-4 py-2 rounded-lg bg-emerald-500 text-xs font-extrabold text-slate-950 hover:bg-emerald-400">Değişiklikleri Uygula</button>
+      <div class="flex justify-between gap-2">
+        <button id="resetLocalBtn" class="px-3 py-2 rounded-lg bg-rose-500/15 border border-rose-500/30 text-xs font-semibold text-rose-300 hover:bg-rose-500/25">Yerel Değişiklikleri Sıfırla</button>
+        <div class="flex gap-2">
+          <button id="downloadJsonBtn" class="px-3 py-2 rounded-lg bg-slate-800 text-xs font-semibold text-slate-200 hover:bg-slate-700">JSON İndir</button>
+          <button id="applyJsonBtn" class="px-4 py-2 rounded-lg bg-emerald-500 text-xs font-extrabold text-slate-950 hover:bg-emerald-400">Değişiklikleri Uygula</button>
+        </div>
       </div>
     </div>
   </div>
@@ -255,47 +319,48 @@
   <canvas id="shareCanvas" width="1080" height="1350" class="hidden"></canvas>
 
 <script>
-const TACTICS = [
-  { id: 'press', tr: 'Yüksek Pres', en: 'High Press' },
-  { id: 'possession', tr: 'Topa Sahip Olma', en: 'Possession' },
-  { id: 'counter', tr: 'Kontra Atak', en: 'Counter Attack' },
-  { id: 'lowblock', tr: 'Katı Savunma', en: 'Low Block' }
+const OFF_BALL_TACTICS = [
+  { id: 'press',    idx: 0, tr: 'Önde Pres',    en: 'High Press' },
+  { id: 'midblock', idx: 1, tr: 'Orta Blok',    en: 'Mid Block' },
+  { id: 'lowblock', idx: 2, tr: 'Katı Savunma', en: 'Low Block' }
 ];
 
-// Gizli kademeli uyum cezasi matrisi (%0, %8, %10.5, %13)
-const COHESION_PENALTY = {
-  press:      { press: 0,     possession: 0.08,  counter: 0.105, lowblock: 0.13  },
-  possession: { press: 0.08,  possession: 0,     counter: 0.105, lowblock: 0.13  },
-  counter:    { press: 0.105, possession: 0.13,  counter: 0,     lowblock: 0.08  },
-  lowblock:   { press: 0.13,  possession: 0.105, counter: 0.08,  lowblock: 0     }
-};
+const ON_BALL_TACTICS = [
+  { id: 'possession', idx: 0, tr: 'Topa Sahip Olma', en: 'Possession' },
+  { id: 'balanced',   idx: 1, tr: 'Dengeli',         en: 'Balanced' },
+  { id: 'counter',    idx: 2, tr: 'Hızlı Geçiş',     en: 'Counter' }
+];
 
-// Taktik tas-kagit-makas eslesmesi (hucum ve savunma etkileri)
-const TACTIC_MATCHUP = {
-  press:      { press: [1.05, 1.05], possession: [1.06, 1.03], counter: [1.02, 1.12], lowblock: [1.04, 0.96] },
-  possession: { press: [0.97, 1.05], possession: [1.00, 1.00], counter: [1.04, 1.06], lowblock: [1.06, 0.92] },
-  counter:    { press: [1.11, 1.02], possession: [1.06, 1.03], counter: [0.97, 0.97], lowblock: [0.90, 0.93] },
-  lowblock:   { press: [0.92, 0.88], possession: [0.89, 0.86], counter: [0.93, 0.90], lowblock: [0.85, 0.85] }
+const POS_LABELS = {
+  ALL: { tr: 'Tümü', en: 'All' },
+  GK:  { tr: 'KL',   en: 'GK' },
+  DF:  { tr: 'DF',   en: 'DF' },
+  MF:  { tr: 'OS',   en: 'MF' },
+  FW:  { tr: 'FV',   en: 'FW' }
 };
 
 const I18N = {
   tr: {
-    homeLabel: 'Ev Sahibi', awayLabel: 'Deplasman', tacticLabel: 'Oyun Planı',
-    midweek: 'Hafta içi Avrupa/Kupa yorgunu', squadAge: 'Kadro & Yaş (Eksik İşaretle)',
+    homeLabel: 'Ev Sahibi', awayLabel: 'Deplasman',
+    offBallLabel: 'Topsuz Oyun (Baskı)', onBallLabel: 'Toplu Oyun (Hücum)',
+    midweek: 'Hafta içi Avrupa/Kupa yorgunu', fullSquad: 'Tam Kadro (Eksik İşaretle)',
     venue: 'Saha', referee: 'Hakem Sertliği', speed: 'Simülasyon Hızı',
-    warnYellow: 'Takımın pek alışık olmadığı bir taktik; sahada ufak uyum sorunları yaşanabilir.',
-    warnOrange: 'Takımın alışık olmadığı bir taktik; saha içi uyumda belirgin aksaklıklar çıkabilir.',
-    warnRed: 'Takımın alışık olmadığı ve oyun yapısına ters bir taktik; ciddi uyum sorunu yaşanabilir.'
+    warnYellow: 'Takımın pek alışık olmadığı bir oyun düzeni; sahada ufak uyum sorunları yaşanabilir.',
+    warnOrange: 'Takımın alışık olmadığı bir oyun düzeni; saha içi uyumda belirgin aksaklıklar çıkabilir.',
+    warnRed: 'Takımın alışık olmadığı ve oyun yapısına ters bir düzen; ciddi uyum sorunu yaşanabilir.'
   },
   en: {
-    homeLabel: 'Home Team', awayLabel: 'Away Team', tacticLabel: 'Tactical Plan',
-    midweek: 'Midweek European/Cup fatigue', squadAge: 'Squad & Age (Mark Missing)',
+    homeLabel: 'Home Team', awayLabel: 'Away Team',
+    offBallLabel: 'Off-Ball (Pressing)', onBallLabel: 'On-Ball (Attacking)',
+    midweek: 'Midweek European/Cup fatigue', fullSquad: 'Full Squad (Mark Missing)',
     venue: 'Venue', referee: 'Referee Strictness', speed: 'Simulation Speed',
-    warnYellow: "A tactic the team isn't fully used to; minor cohesion issues may occur.",
-    warnOrange: 'An unfamiliar tactic for this team; noticeable cohesion issues may occur.',
-    warnRed: "An unfamiliar tactic against this team's style; serious cohesion issues may occur."
+    warnYellow: "A setup the team isn't fully used to; minor cohesion issues may occur.",
+    warnOrange: 'An unfamiliar setup for this team; noticeable cohesion issues may occur.',
+    warnRed: "An unfamiliar setup against this team's style; serious cohesion issues may occur."
   }
 };
+
+const STORAGE_KEY = 'xglab_custom_squads_v2';
 
 let state = {
   lang: 'tr',
@@ -303,14 +368,51 @@ let state = {
   activeComp: 'TR',
   homeId: null,
   awayId: null,
-  homeTactic: 'press',
-  awayTactic: 'press',
+  homeOffBall: 'press',
+  homeOnBall: 'possession',
+  awayOffBall: 'press',
+  awayOnBall: 'possession',
+  homePosFilter: 'ALL',
+  awayPosFilter: 'ALL',
+  homeSearch: '',
+  awaySearch: '',
   missing: new Set(),
   timer: null,
   lastResult: null
 };
 
 const $ = id => document.getElementById(id);
+
+function getNaturalDNA(team) {
+  if (team.naturalOffBall && team.naturalOnBall) {
+    return { offBall: team.naturalOffBall, onBall: team.naturalOnBall };
+  }
+  // Eski teams.json formatiyla tam uyumluluk
+  const legacy = team.naturalTactic || 'balanced';
+  if (legacy === 'press') return { offBall: 'press', onBall: 'possession' };
+  if (legacy === 'possession') return { offBall: 'midblock', onBall: 'possession' };
+  if (legacy === 'lowblock') return { offBall: 'lowblock', onBall: 'counter' };
+  if ((team.possession || 50) >= 54) return { offBall: 'press', onBall: 'possession' };
+  return { offBall: 'midblock', onBall: 'counter' };
+}
+
+/**
+ * Cift eksenli gizli kademeli uyum cezasi:
+ * 0 adim = %0 | 1 adim = %8 (Sari) | 2 adim = %10.5 (Turuncu) | 3-4 adim = %13 (Kirmizi)
+ */
+function calcCohesionPenalty(team, offBall, onBall) {
+  const nat = getNaturalDNA(team);
+  const offIdx = OFF_BALL_TACTICS.find(t => t.id === offBall)?.idx ?? 1;
+  const natOffIdx = OFF_BALL_TACTICS.find(t => t.id === nat.offBall)?.idx ?? 1;
+  const onIdx = ON_BALL_TACTICS.find(t => t.id === onBall)?.idx ?? 1;
+  const natOnIdx = ON_BALL_TACTICS.find(t => t.id === nat.onBall)?.idx ?? 1;
+
+  const dist = Math.abs(offIdx - natOffIdx) + Math.abs(onIdx - natOnIdx);
+  if (dist === 0) return { penalty: 0, level: 'none' };
+  if (dist === 1) return { penalty: 0.08, level: 'yellow' };
+  if (dist === 2) return { penalty: 0.105, level: 'orange' };
+  return { penalty: 0.13, level: 'red' };
+}
 
 function renderShieldSVG(team, size = 40) {
   const [c1, c2] = team.colors || ['#1e293b', '#38bdf8'];
@@ -347,29 +449,88 @@ function getActivePlayers(team) {
   return (team.players || []).filter(p => !state.missing.has(`${team.id}:${p.name}`));
 }
 
+/**
+ * Mevki bazli tam kadro etki hesabi (KL, DF, OS, FV eksikligi + aktif kadro yas ortalamasi)
+ */
 function calcSquadMetrics(team) {
   const allP = team.players || [];
   const activeP = getActivePlayers(team);
   const outfield = activeP.filter(p => p.pos !== 'GK');
-  const avgAge = outfield.length ? outfield.reduce((s, p) => s + p.age, 0) / outfield.length : 26.5;
+  const avgAge = outfield.length ? outfield.reduce((s, p) => s + (p.age || 26), 0) / outfield.length : 26.5;
 
-  const totalW = allP.reduce((s, p) => s + (p.goalWeight || 0), 0) || 100;
-  const activeW = activeP.reduce((s, p) => s + (p.goalWeight || 0), 0);
-  const attackAvailability = Math.max(0.68, activeW / totalW);
+  const missingOf = (pos) => allP.filter(p => p.pos === pos && state.missing.has(`${team.id}:${p.name}`));
+  const allOf = (pos) => allP.filter(p => p.pos === pos);
 
-  const gkMissing = allP.some(p => p.pos === 'GK') && !activeP.some(p => p.pos === 'GK');
-  const gkPenalty = gkMissing ? -0.18 : 0;
+  // Hucum eksikligi (gol agirligina gore)
+  const totalFW = allP.reduce((s, p) => s + (p.goalWeight || 0), 0) || 100;
+  const activeFW = activeP.reduce((s, p) => s + (p.goalWeight || 0), 0);
+  const attackFactor = Math.max(0.68, activeFW / totalFW);
 
-  // Yas & atletizm carpani (mevkiye gore 70' sonrasi yorgunluk)
+  // Savunma eksikligi (eksik DF sayisi ve onemine gore rakip xG artar)
+  const missDF = missingOf('DF').reduce((s, p) => s + (p.impact || 1.0), 0);
+  const defenseLeakFactor = Math.min(1.28, 1 + missDF * 0.045);
+
+  // Orta saha eksikligi (topa sahip olma + hem hucum hem savunma dengesi)
+  const missMF = missingOf('MF').reduce((s, p) => s + (p.impact || 1.0), 0);
+  const midfieldControlDrop = Math.min(0.18, missMF * 0.03);
+
+  // Kaleci eksikligi (1. kaleci eksikse ekstra gol yeme riski)
+  const gks = allOf('GK');
+  const primaryGkMissing = gks.length > 0 && state.missing.has(`${team.id}:${gks[0].name}`);
+  const allGksMissing = gks.length > 0 && missingOf('GK').length === gks.length;
+  const gkPenalty = allGksMissing ? -0.30 : primaryGkMissing ? -0.14 : 0;
+
   const ageStaminaFactor = avgAge <= 25.5 ? 1.06 : avgAge <= 28.5 ? 1.00 : 0.92;
-  return { avgAge: Number(avgAge.toFixed(1)), attackAvailability, gkPenalty, ageStaminaFactor };
+  return {
+    totalCount: allP.length,
+    activeCount: activeP.length,
+    missingCount: allP.length - activeP.length,
+    avgAge: Number(avgAge.toFixed(1)),
+    attackFactor: attackFactor * (1 - midfieldControlDrop * 0.45),
+    defenseLeakFactor: defenseLeakFactor * (1 + midfieldControlDrop * 0.45),
+    midfieldPossShift: -Math.round(midfieldControlDrop * 24),
+    gkPenalty,
+    ageStaminaFactor
+  };
+}
+
+/**
+ * Cift eksenli taktik eslesme katsayilari
+ */
+function calcTacticMatchup(myOff, myOn, oppOff, oppOn) {
+  let atk = 1.0;
+  let defAllowed = 1.0;
+
+  // Benim Toplu Oyunum vs Rakibin Topsuz Oyunu
+  if (myOn === 'possession') {
+    if (oppOff === 'lowblock') { atk *= 1.04; defAllowed *= 0.94; }
+    else if (oppOff === 'press') { atk *= 0.99; defAllowed *= 1.05; }
+    else { atk *= 1.02; }
+  } else if (myOn === 'counter') {
+    if (oppOff === 'press') { atk *= 1.11; defAllowed *= 1.02; }
+    else if (oppOff === 'lowblock') { atk *= 0.91; defAllowed *= 0.93; }
+    else { atk *= 1.01; }
+  } else {
+    atk *= 1.00;
+  }
+
+  // Benim Topsuz Oyunum (Baskim) vs Rakibin Toplu Oyunu
+  if (myOff === 'press') {
+    atk *= 1.05; // onde top kapma firsati
+    defAllowed *= (oppOn === 'counter' ? 1.10 : 1.04);
+  } else if (myOff === 'lowblock') {
+    atk *= 0.93;
+    defAllowed *= (oppOn === 'possession' ? 0.89 : 0.87);
+  }
+
+  return { atk, defAllowed };
 }
 
 function calcExpectedGoals(home, away, opts) {
   const hSq = calcSquadMetrics(home);
   const aSq = calcSquadMetrics(away);
 
-  // Hibrit UEFA Katsayisi (%70 Lig + %30 Kulup) — ayni ligdeyse fark 0
+  // Hibrit UEFA Katsayisi (%70 Lig + %30 Kulup)
   let hScale = 1.0, aScale = 1.0;
   if (home.leagueId !== away.leagueId) {
     const hHyb = home.leagueCoeff * 0.70 + (home.clubCoeff || home.leagueCoeff) * 0.30;
@@ -379,16 +540,15 @@ function calcExpectedGoals(home, away, opts) {
     aScale = Math.pow(1 / ratio, 1.35);
   }
 
-  // Taktik eslesmesi + gizli uyum cezasi (%8 / %10.5 / %13)
-  const [hTacAtk, hTacDef] = TACTIC_MATCHUP[opts.homeTactic][opts.awayTactic];
-  const [aTacAtk, aTacDef] = TACTIC_MATCHUP[opts.awayTactic][opts.homeTactic];
+  const hTac = calcTacticMatchup(opts.homeOffBall, opts.homeOnBall, opts.awayOffBall, opts.awayOnBall);
+  const aTac = calcTacticMatchup(opts.awayOffBall, opts.awayOnBall, opts.homeOffBall, opts.homeOnBall);
 
-  const hPen = COHESION_PENALTY[home.naturalTactic || 'counter'][opts.homeTactic] || 0;
-  const aPen = COHESION_PENALTY[away.naturalTactic || 'counter'][opts.awayTactic] || 0;
+  const hCoh = calcCohesionPenalty(home, opts.homeOffBall, opts.homeOnBall);
+  const aCoh = calcCohesionPenalty(away, opts.awayOffBall, opts.awayOnBall);
 
-  // 1/2. bolge top kaybi vs Yuksek Pres cezasi
-  const hTurnoverRisk = opts.awayTactic === 'press' ? (home.dangerousTurnoverRisk || 0.48) * 0.14 : 0;
-  const aTurnoverRisk = opts.homeTactic === 'press' ? (away.dangerousTurnoverRisk || 0.48) * 0.14 : 0;
+  // 1/2. bolge top kaybi vs Onde Pres cezasi
+  const hTurnoverRisk = opts.awayOffBall === 'press' ? (home.dangerousTurnoverRisk || 0.48) * 0.13 : 0;
+  const aTurnoverRisk = opts.homeOffBall === 'press' ? (away.dangerousTurnoverRisk || 0.48) * 0.13 : 0;
 
   // 30/70 form etkisi
   const hForm = 0.93 + ((home.formWeighted30 || 18) / 30) * 0.14;
@@ -400,23 +560,27 @@ function calcExpectedGoals(home, away, opts) {
   const hFat = opts.homeFatigue ? 0.95 : 1.00;
   const aFat = opts.awayFatigue ? 0.95 : 1.00;
 
-  let hXg = ((home.xg + away.xga) / 2) * hScale * hForm * homeAdv * hTacAtk * aTacDef * (1 - hPen) * (1 + aPen * 0.7) * hSq.attackAvailability * (home.finishingEff || 1.0) * hFat * (1 + aTurnoverRisk);
-  let aXg = ((away.xg + home.xga) / 2) * aScale * aForm * awayAdv * aTacAtk * hTacDef * (1 - aPen) * (1 + hPen * 0.7) * aSq.attackAvailability * (away.finishingEff || 1.0) * aFat * (1 + hTurnoverRisk);
+  let hXg = ((home.xg + away.xga) / 2) * hScale * hForm * homeAdv * hTac.atk * aTac.defAllowed
+    * (1 - hCoh.penalty) * (1 + aCoh.penalty * 0.7)
+    * hSq.attackFactor * aSq.defenseLeakFactor * (home.finishingEff || 1.0) * hFat * (1 + aTurnoverRisk);
 
-  // Kaleci kurtaris deltasi (PSxG)
+  let aXg = ((away.xg + home.xga) / 2) * aScale * aForm * awayAdv * aTac.atk * hTac.defAllowed
+    * (1 - aCoh.penalty) * (1 + hCoh.penalty * 0.7)
+    * aSq.attackFactor * hSq.defenseLeakFactor * (away.finishingEff || 1.0) * aFat * (1 + hTurnoverRisk);
+
   hXg = Math.max(0.25, hXg - ((away.gkDelta || 0) + aSq.gkPenalty) * 0.45);
   aXg = Math.max(0.25, aXg - ((home.gkDelta || 0) + hSq.gkPenalty) * 0.45);
 
-  return { hXg, aXg, hScale, aScale, hPen, aPen, hSq, aSq };
+  return { hXg, aXg, hScale, aScale, hCoh, aCoh, hSq, aSq };
 }
 
 function pickWeightedPlayer(team, excludeName = null) {
   const pool = getActivePlayers(team).filter(p => p.pos !== 'GK' && p.name !== excludeName);
   if (!pool.length) return { name: `${team.name} Oyuncusu`, penRate: 0.78 };
-  const total = pool.reduce((s, p) => s + Math.max(2, p.goalWeight || 5), 0);
+  const total = pool.reduce((s, p) => s + Math.max(2, p.goalWeight || 4), 0);
   let r = Math.random() * total;
   for (const p of pool) {
-    r -= Math.max(2, p.goalWeight || 5);
+    r -= Math.max(2, p.goalWeight || 4);
     if (r <= 0) return p;
   }
   return pool[0];
@@ -438,36 +602,33 @@ function simulateFullMatch(home, away, opts) {
   const events = [];
   const scorers = { home: [], away: [] };
 
-  // Topla oynama dengesi
-  const rawPoss = (home.possession || 50) + (opts.homeTactic === 'possession' ? 6 : opts.homeTactic === 'lowblock' ? -7 : 0)
-                - ((away.possession || 50) + (opts.awayTactic === 'possession' ? 6 : opts.awayTactic === 'lowblock' ? -7 : 0));
-  const hPoss = Math.round(Math.max(30, Math.min(70, 50 + rawPoss * 0.65)));
+  const possBonus = (on, off) => (on === 'possession' ? 6 : on === 'counter' ? -5 : 0) + (off === 'press' ? 2 : off === 'lowblock' ? -5 : 0);
+  const rawPoss = (home.possession || 50) + possBonus(opts.homeOnBall, opts.homeOffBall) + model.hSq.midfieldPossShift
+                - ((away.possession || 50) + possBonus(opts.awayOnBall, opts.awayOffBall) + model.aSq.midfieldPossShift);
+  const hPoss = Math.round(Math.max(29, Math.min(71, 50 + rawPoss * 0.62)));
 
   for (let min = 1; min <= 90; min++) {
-    // 70+ Skor psikolojisi (gerideki takim risk alir)
     let hStateAtk = 1, hStateDef = 1, aStateAtk = 1, aStateDef = 1;
     if (min >= 70) {
       if (hScore < aScore) { hStateAtk = 1.22; aStateDef = 1.16; }
       else if (aScore < hScore) { aStateAtk = 1.22; hStateDef = 1.16; }
     }
 
-    // Yas & Yuksek Pres yorgunlugu (65' sonrasi)
     let hFatMin = 1, aFatMin = 1;
     if (min >= 65) {
-      const hPressTax = opts.homeTactic === 'press' ? 0.92 : 1.0;
-      const aPressTax = opts.awayTactic === 'press' ? 0.92 : 1.0;
+      const hPressTax = opts.homeOffBall === 'press' ? 0.92 : 1.0;
+      const aPressTax = opts.awayOffBall === 'press' ? 0.92 : 1.0;
       hFatMin = (home.lateStamina || 1.0) * model.hSq.ageStaminaFactor * hPressTax;
       aFatMin = (away.lateStamina || 1.0) * model.aSq.ageStaminaFactor * aPressTax;
     }
 
-    // Kirmizi kart canli guc kirilimi
     const hRedFactor = Math.pow(0.83, hRed);
     const aRedFactor = Math.pow(0.83, aRed);
 
     const hMinXg = (model.hXg / 90) * hStateAtk * aStateDef * hFatMin * hRedFactor / aRedFactor;
     const aMinXg = (model.aXg / 90) * aStateAtk * hStateDef * aFatMin * aRedFactor / hRedFactor;
 
-    // Penalti (1'e 1 atici vs kaleci)
+    // 1'e 1 Penalti Modulu
     const hPenProb = (((home.penWonRate || 0.22) + (away.penConcededRate || 0.16)) / 2) * refMult / 90;
     const aPenProb = (((away.penWonRate || 0.22) + (home.penConcededRate || 0.16)) / 2) * refMult / 90;
 
@@ -512,7 +673,7 @@ function simulateFullMatch(home, away, opts) {
           const scorer = pickWeightedPlayer(home);
           const assist = pickWeightedPlayer(home, scorer.name);
           scorers.home.push(`${scorer.name} ${min}'`);
-          events.push({ min, type: 'goal', side: 'home', text: `GOOOL! ${scorer.name} (${assist.name} asist) — ${home.name} öne/farka gidiyor!` });
+          events.push({ min, type: 'goal', side: 'home', text: `GOOOL! ${scorer.name} (${assist.name} asist) — ${home.name}!` });
         } else if (shotXg > 0.21) {
           const gk = getGoalkeeper(away);
           events.push({ min, type: 'save', side: 'away', text: `Kritik kurtarış! ${gk.name} net fırsatta gole geçit vermedi.` });
@@ -531,7 +692,7 @@ function simulateFullMatch(home, away, opts) {
           const scorer = pickWeightedPlayer(away);
           const assist = pickWeightedPlayer(away, scorer.name);
           scorers.away.push(`${scorer.name} ${min}'`);
-          events.push({ min, type: 'goal', side: 'away', text: `GOOOL! ${scorer.name} (${assist.name} asist) — ${away.name} golü buldu!` });
+          events.push({ min, type: 'goal', side: 'away', text: `GOOOL! ${scorer.name} (${assist.name} asist) — ${away.name}!` });
         } else if (shotXg > 0.21) {
           const gk = getGoalkeeper(home);
           events.push({ min, type: 'save', side: 'home', text: `Büyük kurtarış! ${gk.name} tehlikeli şutu çeldi.` });
@@ -570,66 +731,151 @@ function simulateFullMatch(home, away, opts) {
   };
 }
 
-function updateTacticWarning(side, team, tactic) {
-  const pen = COHESION_PENALTY[team.naturalTactic || 'counter'][tactic] || 0;
+function updateTacticWarning(side, team, offBall, onBall) {
+  const { level } = calcCohesionPenalty(team, offBall, onBall);
   const el = $(side === 'home' ? 'homeTacticWarn' : 'awayTacticWarn');
-  if (pen === 0) {
-    el.className = 'hidden mt-2 text-xs px-3 py-2 rounded-xl';
+  if (level === 'none') {
+    el.className = 'hidden text-xs px-3 py-2 rounded-xl';
     el.textContent = '';
     return;
   }
   const dict = I18N[state.lang];
-  if (pen <= 0.085) {
-    el.className = 'mt-2 text-xs px-3 py-2 rounded-xl warn-yellow';
+  if (level === 'yellow') {
+    el.className = 'text-xs px-3 py-2 rounded-xl warn-yellow';
     el.textContent = dict.warnYellow;
-  } else if (pen <= 0.11) {
-    el.className = 'mt-2 text-xs px-3 py-2 rounded-xl warn-orange';
+  } else if (level === 'orange') {
+    el.className = 'text-xs px-3 py-2 rounded-xl warn-orange';
     el.textContent = dict.warnOrange;
   } else {
-    el.className = 'mt-2 text-xs px-3 py-2 rounded-xl warn-red';
+    el.className = 'text-xs px-3 py-2 rounded-xl warn-red';
     el.textContent = dict.warnRed;
   }
 }
 
-function renderTacticButtons(side, team) {
-  const container = $(side === 'home' ? 'homeTactics' : 'awayTactics');
-  const current = side === 'home' ? state.homeTactic : state.awayTactic;
-  container.innerHTML = '';
-  TACTICS.forEach(t => {
-    const isNat = t.id === (team.naturalTactic || 'counter');
-    const isSel = t.id === current;
-    const btn = document.createElement('button');
-    btn.className = `px-2.5 py-2 rounded-xl text-xs font-bold border text-left transition flex items-center justify-between ${
-      isSel
-        ? (side === 'home' ? 'bg-emerald-500/20 border-emerald-400 text-emerald-300' : 'bg-sky-500/20 border-sky-400 text-sky-300')
-        : 'bg-slate-900 border-slate-800 text-slate-300 hover:border-slate-600'
+function renderDualTactics(side, team) {
+  const nat = getNaturalDNA(team);
+  const curOff = side === 'home' ? state.homeOffBall : state.awayOffBall;
+  const curOn = side === 'home' ? state.homeOnBall : state.awayOnBall;
+
+  const offBox = $(side === 'home' ? 'homeOffBall' : 'awayOffBall');
+  const onBox = $(side === 'home' ? 'homeOnBall' : 'awayOnBall');
+  const activeStyle = side === 'home'
+    ? 'bg-emerald-500/20 border-emerald-400 text-emerald-300'
+    : 'bg-sky-500/20 border-sky-400 text-sky-300';
+
+  offBox.innerHTML = '';
+  OFF_BALL_TACTICS.forEach(t => {
+    const isNat = t.id === nat.offBall;
+    const isSel = t.id === curOff;
+    const b = document.createElement('button');
+    b.className = `px-2 py-2 rounded-xl text-[11px] font-bold border transition text-center relative ${
+      isSel ? activeStyle : 'bg-slate-900 border-slate-800 text-slate-300 hover:border-slate-600'
     }`;
-    btn.innerHTML = `<span>${t[state.lang]}</span>${isNat ? '<span class="text-[9px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">Doğal</span>' : ''}`;
-    btn.onclick = () => {
-      if (side === 'home') state.homeTactic = t.id; else state.awayTactic = t.id;
+    b.innerHTML = `<div>${t[state.lang]}</div>${isNat ? '<div class="text-[9px] opacity-75 font-medium mt-0.5">Doğal</div>' : ''}`;
+    b.onclick = () => {
+      if (side === 'home') state.homeOffBall = t.id; else state.awayOffBall = t.id;
       renderAll();
     };
-    container.appendChild(btn);
+    offBox.appendChild(b);
   });
-  updateTacticWarning(side, team, current);
+
+  onBox.innerHTML = '';
+  ON_BALL_TACTICS.forEach(t => {
+    const isNat = t.id === nat.onBall;
+    const isSel = t.id === curOn;
+    const b = document.createElement('button');
+    b.className = `px-2 py-2 rounded-xl text-[11px] font-bold border transition text-center relative ${
+      isSel ? activeStyle : 'bg-slate-900 border-slate-800 text-slate-300 hover:border-slate-600'
+    }`;
+    b.innerHTML = `<div>${t[state.lang]}</div>${isNat ? '<div class="text-[9px] opacity-75 font-medium mt-0.5">Doğal</div>' : ''}`;
+    b.onclick = () => {
+      if (side === 'home') state.homeOnBall = t.id; else state.awayOnBall = t.id;
+      renderAll();
+    };
+    onBox.appendChild(b);
+  });
+
+  updateTacticWarning(side, team, curOff, curOn);
+}
+
+function saveCustomSquadsLocal() {
+  try {
+    const map = {};
+    state.data.teams.forEach(t => { map[t.id] = t.players; });
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(map));
+  } catch (_) {}
+}
+
+function applySavedSquadsLocal() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return;
+    const map = JSON.parse(raw);
+    state.data.teams.forEach(t => {
+      if (Array.isArray(map[t.id]) && map[t.id].length > 0) t.players = map[t.id];
+    });
+  } catch (_) {}
 }
 
 function renderPlayers(side, team) {
-  const box = $(side === 'home' ? 'homePlayers' : 'awayPlayers');
   const sq = calcSquadMetrics(team);
-  $(side === 'home' ? 'homeAvgAge' : 'awayAvgAge').textContent = `Ort. Yaş: ${sq.avgAge}`;
+  const summaryEl = $(side === 'home' ? 'homeSquadSummary' : 'awaySquadSummary');
+  summaryEl.textContent = `${sq.activeCount}/${sq.totalCount} Aktif • Ort. ${sq.avgAge} yaş`;
+
+  const filterVal = side === 'home' ? state.homePosFilter : state.awayPosFilter;
+  const searchVal = (side === 'home' ? state.homeSearch : state.awaySearch).toLowerCase().trim();
+
+  // Position filter pills
+  const filterBox = $(side === 'home' ? 'homePosFilter' : 'awayPosFilter');
+  filterBox.innerHTML = '';
+  ['ALL', 'GK', 'DF', 'MF', 'FW'].forEach(pos => {
+    const count = pos === 'ALL' ? (team.players || []).length : (team.players || []).filter(p => p.pos === pos).length;
+    const btn = document.createElement('button');
+    const isAct = filterVal === pos;
+    btn.className = `px-2 py-0.5 rounded-md font-bold border transition ${
+      isAct
+        ? (side === 'home' ? 'bg-emerald-500/20 border-emerald-400 text-emerald-300' : 'bg-sky-500/20 border-sky-400 text-sky-300')
+        : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-slate-200'
+    }`;
+    btn.textContent = `${POS_LABELS[pos][state.lang]} (${count})`;
+    btn.onclick = () => {
+      if (side === 'home') state.homePosFilter = pos; else state.awayPosFilter = pos;
+      renderPlayers(side, team);
+    };
+    filterBox.appendChild(btn);
+  });
+
+  // Full squad list
+  const box = $(side === 'home' ? 'homePlayers' : 'awayPlayers');
   box.innerHTML = '';
-  (team.players || []).forEach(p => {
+  const posOrder = { GK: 0, DF: 1, MF: 2, FW: 3 };
+  const filtered = (team.players || [])
+    .slice()
+    .sort((a, b) => (posOrder[a.pos] ?? 9) - (posOrder[b.pos] ?? 9))
+    .filter(p => (filterVal === 'ALL' || p.pos === filterVal) && (!searchVal || p.name.toLowerCase().includes(searchVal)));
+
+  if (!filtered.length) {
+    box.innerHTML = `<div class="text-center text-[11px] text-slate-500 py-3">Oyuncu bulunamadı.</div>`;
+    return;
+  }
+
+  filtered.forEach(p => {
     const key = `${team.id}:${p.name}`;
     const isMissing = state.missing.has(key);
     const row = document.createElement('label');
-    row.className = `flex items-center justify-between px-2 py-1 rounded-lg cursor-pointer ${isMissing ? 'bg-rose-500/10 text-rose-300 line-through' : 'bg-slate-800/50 text-slate-200'}`;
+    row.className = `flex items-center justify-between px-2 py-1.5 rounded-lg cursor-pointer transition border ${
+      isMissing
+        ? 'bg-rose-500/10 border-rose-500/30 text-rose-300 line-through'
+        : 'bg-slate-800/45 border-transparent hover:border-slate-700 text-slate-200'
+    }`;
+    const posText = POS_LABELS[p.pos]?.[state.lang] || p.pos;
     row.innerHTML = `
-      <span class="flex items-center gap-2">
-        <input type="checkbox" ${isMissing ? 'checked' : ''} class="accent-rose-500" />
-        <span class="font-semibold">${p.name}</span>
+      <span class="flex items-center gap-2 min-w-0">
+        <input type="checkbox" ${isMissing ? 'checked' : ''} class="accent-rose-500 shrink-0" />
+        <span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded pos-${p.pos} shrink-0">${posText}</span>
+        <span class="font-semibold truncate">${p.name}</span>
       </span>
-      <span class="text-[10px] text-slate-400">${p.pos} • ${p.age} yaş</span>`;
+      <span class="text-[10px] text-slate-400 shrink-0 ml-2">${p.age} yaş${isMissing ? ' • Eksik' : ''}</span>`;
     row.querySelector('input').onchange = (e) => {
       if (e.target.checked) state.missing.add(key); else state.missing.delete(key);
       renderAll();
@@ -657,10 +903,8 @@ function renderCompTabs() {
       state.activeComp = tb.id;
       const list = getFilteredTeams();
       if (list.length >= 2) {
-        state.homeId = list[0].id;
-        state.awayId = list[1].id;
-        state.homeTactic = list[0].naturalTactic || 'press';
-        state.awayTactic = list[1].naturalTactic || 'counter';
+        selectTeam('home', list[0].id);
+        selectTeam('away', list[1].id);
       }
       renderAll();
     };
@@ -668,14 +912,35 @@ function renderCompTabs() {
   });
 }
 
+function selectTeam(side, teamId) {
+  const team = getTeam(teamId);
+  const nat = getNaturalDNA(team);
+  if (side === 'home') {
+    state.homeId = team.id;
+    state.homeOffBall = nat.offBall;
+    state.homeOnBall = nat.onBall;
+    state.homePosFilter = 'ALL';
+    state.homeSearch = '';
+    $('homeSearch').value = '';
+  } else {
+    state.awayId = team.id;
+    state.awayOffBall = nat.offBall;
+    state.awayOnBall = nat.onBall;
+    state.awayPosFilter = 'ALL';
+    state.awaySearch = '';
+    $('awaySearch').value = '';
+  }
+}
+
 function renderAll() {
   renderCompTabs();
   const list = getFilteredTeams();
   const pool = list.length >= 2 ? list : state.data.teams;
 
-  if (!pool.some(t => t.id === state.homeId)) state.homeId = pool[0].id;
+  if (!pool.some(t => t.id === state.homeId)) selectTeam('home', pool[0].id);
   if (!pool.some(t => t.id === state.awayId) || state.awayId === state.homeId) {
-    state.awayId = (pool.find(t => t.id !== state.homeId) || pool[0]).id;
+    const other = pool.find(t => t.id !== state.homeId) || pool[0];
+    selectTeam('away', other.id);
   }
 
   const fillSel = (sel, activeId) => {
@@ -692,8 +957,8 @@ function renderAll() {
   $('homeMeta').textContent = `Form ${home.formWeighted30}/30 • PPDA ${home.ppda}`;
   $('awayMeta').textContent = `Form ${away.formWeighted30}/30 • PPDA ${away.ppda}`;
 
-  renderTacticButtons('home', home);
-  renderTacticButtons('away', away);
+  renderDualTactics('home', home);
+  renderDualTactics('away', away);
   renderPlayers('home', home);
   renderPlayers('away', away);
 
@@ -713,8 +978,10 @@ function renderAll() {
 
 function getCurrentOpts() {
   return {
-    homeTactic: state.homeTactic,
-    awayTactic: state.awayTactic,
+    homeOffBall: state.homeOffBall,
+    homeOnBall: state.homeOnBall,
+    awayOffBall: state.awayOffBall,
+    awayOnBall: state.awayOnBall,
     venue: $('venueSelect').value,
     referee: $('refSelect').value,
     speed: $('speedSelect').value,
@@ -863,20 +1130,17 @@ function downloadMatchCardPNG() {
   const c = $('shareCanvas');
   const ctx = c.getContext('2d');
 
-  // Arka plan
   const grad = ctx.createLinearGradient(0, 0, 1080, 1350);
   grad.addColorStop(0, '#0b1120');
   grad.addColorStop(1, '#111827');
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, 1080, 1350);
 
-  // Ust baslik
   ctx.fillStyle = '#10b981';
   ctx.font = 'bold 34px Inter, sans-serif';
   ctx.textAlign = 'center';
   ctx.fillText('xG LAB — MAÇ SİMÜLASYON RAPORU', 540, 110);
 
-  // Takim kalkan kutulari
   const drawBadge = (x, y, team) => {
     ctx.fillStyle = team.colors[0];
     ctx.fillRect(x - 90, y - 90, 180, 180);
@@ -894,7 +1158,6 @@ function downloadMatchCardPNG() {
   drawBadge(240, 310, r.home);
   drawBadge(840, 310, r.away);
 
-  // Skor
   ctx.fillStyle = '#ffffff';
   ctx.font = '900 112px Inter, sans-serif';
   ctx.fillText(`${r.hScore} - ${r.aScore}`, 540, 345);
@@ -904,13 +1167,11 @@ function downloadMatchCardPNG() {
   ctx.fillText(r.home.name, 240, 460);
   ctx.fillText(r.away.name, 840, 460);
 
-  // Gol atanlar
   ctx.font = '24px Inter, sans-serif';
   ctx.fillStyle = '#94a3b8';
   r.scorers.home.slice(0, 5).forEach((s, i) => ctx.fillText(s, 240, 520 + i * 38));
   r.scorers.away.slice(0, 5).forEach((s, i) => ctx.fillText(s, 840, 520 + i * 38));
 
-  // Istatistik kutusu
   ctx.fillStyle = 'rgba(30,41,59,0.7)';
   ctx.fillRect(100, 760, 880, 420);
   const rows = [
@@ -928,7 +1189,6 @@ function downloadMatchCardPNG() {
     ctx.fillStyle = '#38bdf8'; ctx.textAlign = 'right'; ctx.font = 'bold 34px Inter, sans-serif'; ctx.fillText(av, 930, y);
   });
 
-  // Filigran
   ctx.textAlign = 'center';
   ctx.fillStyle = '#64748b';
   ctx.font = 'bold 26px Inter, sans-serif';
@@ -940,17 +1200,42 @@ function downloadMatchCardPNG() {
   link.click();
 }
 
+function setupAddPlayer(side) {
+  const toggleBtn = $(side === 'home' ? 'homeToggleAdd' : 'awayToggleAdd');
+  const form = $(side === 'home' ? 'homeAddForm' : 'awayAddForm');
+  const saveBtn = $(side === 'home' ? 'homeAddSave' : 'awayAddSave');
+  toggleBtn.onclick = () => form.classList.toggle('hidden');
+  saveBtn.onclick = () => {
+    const nameEl = $(side === 'home' ? 'homeNewName' : 'awayNewName');
+    const posEl = $(side === 'home' ? 'homeNewPos' : 'awayNewPos');
+    const ageEl = $(side === 'home' ? 'homeNewAge' : 'awayNewAge');
+    const name = nameEl.value.trim();
+    if (!name) return;
+    const pos = posEl.value;
+    const age = Math.max(16, Math.min(44, Number(ageEl.value) || 25));
+    const team = getTeam(side === 'home' ? state.homeId : state.awayId);
+    team.players = team.players || [];
+    team.players.push({
+      name, pos, age,
+      goalWeight: pos === 'FW' ? 18 : pos === 'MF' ? 9 : pos === 'DF' ? 3 : 0,
+      impact: 1.1,
+      penRate: pos === 'FW' ? 0.80 : pos === 'GK' ? 0.24 : 0.74
+    });
+    saveCustomSquadsLocal();
+    nameEl.value = '';
+    form.classList.add('hidden');
+    renderAll();
+  };
+}
+
 // Event Listeners
-$('homeSelect').onchange = e => {
-  state.homeId = e.target.value;
-  state.homeTactic = getTeam(state.homeId).naturalTactic || 'press';
-  renderAll();
-};
-$('awaySelect').onchange = e => {
-  state.awayId = e.target.value;
-  state.awayTactic = getTeam(state.awayId).naturalTactic || 'counter';
-  renderAll();
-};
+$('homeSelect').onchange = e => { selectTeam('home', e.target.value); renderAll(); };
+$('awaySelect').onchange = e => { selectTeam('away', e.target.value); renderAll(); };
+$('homeSearch').oninput = e => { state.homeSearch = e.target.value; renderPlayers('home', getTeam(state.homeId)); };
+$('awaySearch').oninput = e => { state.awaySearch = e.target.value; renderPlayers('away', getTeam(state.awayId)); };
+setupAddPlayer('home');
+setupAddPlayer('away');
+
 ['venueSelect', 'refSelect', 'speedSelect', 'homeFatigue', 'awayFatigue'].forEach(id => {
   $(id).onchange = () => renderAll();
 });
@@ -971,9 +1256,14 @@ $('closeEditorBtn').onclick = () => $('editorModal').classList.add('hidden');
 $('applyJsonBtn').onclick = () => {
   try {
     state.data = JSON.parse($('jsonArea').value);
+    saveCustomSquadsLocal();
     $('editorModal').classList.add('hidden');
     renderAll();
   } catch (e) { alert('JSON formatında hata var: ' + e.message); }
+};
+$('resetLocalBtn').onclick = () => {
+  localStorage.removeItem(STORAGE_KEY);
+  location.reload();
 };
 $('downloadJsonBtn').onclick = () => {
   const blob = new Blob([$('jsonArea').value], { type: 'application/json' });
@@ -987,15 +1277,17 @@ async function boot() {
   try {
     const res = await fetch('data/teams.json?v=' + Date.now());
     state.data = await res.json();
+    applySavedSquadsLocal();
     const dt = state.data.updatedAt ? new Date(state.data.updatedAt).toLocaleDateString('tr-TR') : '';
     $('dataStamp').textContent = `10 Lig + 3 Kupa • Son Güncelleme: ${dt}`;
-    state.homeId = 'TR_FB';
-    state.awayId = 'TR_BJK';
-    state.homeTactic = getTeam(state.homeId).naturalTactic;
-    state.awayTactic = getTeam(state.awayId).naturalTactic;
+    const list = getFilteredTeams();
+    const defHome = state.data.teams.find(t => t.id === 'TR_BJK') || list[0] || state.data.teams[0];
+    const defAway = state.data.teams.find(t => t.id === 'TR_FB') || list[1] || state.data.teams[1];
+    selectTeam('home', defHome.id);
+    selectTeam('away', defAway.id);
     renderAll();
   } catch (e) {
-    alert('data/teams.json yüklenemedi. Dosyaları GitHub/Vercel veya yerel sunucuda açtığından emin ol.');
+    alert('data/teams.json yüklenemedi. Dosyaların doğru klasörde olduğundan emin ol.');
   }
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 }
