@@ -39,8 +39,6 @@
 
   <main class="max-w-6xl mx-auto px-3 sm:px-4 pt-4 space-y-4">
 
-    <div id="statusBanner" class="hidden rounded-xl px-3.5 py-2 text-xs font-semibold bg-amber-500/15 border border-amber-500/40 text-amber-200"></div>
-
     <section class="glass rounded-2xl p-3">
       <div id="compTabs" class="flex flex-wrap gap-1.5"></div>
     </section>
@@ -111,10 +109,7 @@
       </div>
 
       <div class="flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-slate-300">
-        <label class="flex items-center gap-2 cursor-pointer">
-          <input type="checkbox" id="autoPauseCheck" class="accent-amber-400 rounded" />
-          <span>45' ve 68'de müdahale için duraklat</span>
-        </label>
+        <span class="text-slate-400">Canlı maçta 15', 30', 45', 60', 75' ve 85'te oyuncu değişikliği sorusu sorulur.</span>
         <div class="flex items-center gap-4 text-xs">
           <span>Tahmini xG: <strong id="prevHomeXg" class="text-emerald-400">0.00</strong> - <strong id="prevAwayXg" class="text-sky-400">0.00</strong></span>
         </div>
@@ -141,12 +136,6 @@
           <div id="sbAwayName" class="font-bold text-sm sm:text-base text-white truncate"></div>
           <div id="sbAwayReds" class="text-[11px] text-rose-400 font-bold"></div>
         </div>
-      </div>
-
-      <div id="liveActionBar" class="hidden flex justify-center">
-        <button id="interveneBtn" class="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs">
-          ⏸ MÜDAHALE ET
-        </button>
       </div>
 
       <div id="liveStats" class="space-y-2 text-xs"></div>
@@ -185,43 +174,34 @@
     </section>
   </main>
 
-  <div id="intModal" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-3">
-    <div class="glass rounded-2xl max-w-xl w-full p-4 space-y-3 border border-amber-400/40 max-h-[90vh] overflow-y-auto">
+  <div id="subPromptModal" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-3">
+    <div class="glass rounded-2xl max-w-xl w-full p-4 space-y-3 border border-amber-400/50">
       <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
         <div>
-          <h3 id="intTitle" class="font-black text-sm text-amber-300">Maç İçi Müdahale</h3>
-          <p id="intScoreSub" class="text-xs text-slate-400"></p>
+          <h3 id="subPromptTitle" class="font-black text-sm text-amber-300">45' — Oyuncu değiştirmek istiyor musun?</h3>
+          <p id="subPromptScore" class="text-xs text-slate-400"></p>
         </div>
-        <button id="resumeMatchBtn" class="px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-black text-xs">Devam Et ▶</button>
+        <button id="btnContinueWithoutSub" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs">
+          Hayır, Devam Et ▶
+        </button>
       </div>
+
       <div class="grid grid-cols-2 gap-2">
-        <button id="intTabHome" class="py-2 rounded-xl text-xs font-extrabold border">Ev Sahibi</button>
-        <button id="intTabAway" class="py-2 rounded-xl text-xs font-extrabold border">Deplasman</button>
+        <button id="subTabHome" class="py-2 rounded-xl text-xs font-extrabold border">Ev Sahibi</button>
+        <button id="subTabAway" class="py-2 rounded-xl text-xs font-extrabold border">Deplasman</button>
       </div>
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-        <div>
-          <span class="text-[10px] text-slate-400 block mb-1">Topsuz Oyun</span>
-          <div id="intOffBall" class="space-y-1"></div>
-        </div>
-        <div>
-          <span class="text-[10px] text-slate-400 block mb-1">Toplu Oyun</span>
-          <div id="intOnBall" class="space-y-1"></div>
-        </div>
-        <div>
-          <span class="text-[10px] text-slate-400 block mb-1">Oyun Kurulumu</span>
-          <div id="intBuildUp" class="space-y-1"></div>
-        </div>
-      </div>
-      <div class="bg-slate-900/70 rounded-xl p-3 border border-slate-800 space-y-2">
-        <div class="flex items-center justify-between text-xs">
-          <span class="font-bold">Oyuncu Değişikliği</span>
-          <span id="intSubQuota" class="text-amber-300 font-bold">0 / 5</span>
+
+      <div class="bg-slate-900/80 rounded-xl p-3 border border-slate-800 space-y-2.5 text-xs">
+        <div class="flex items-center justify-between">
+          <span class="font-bold text-slate-200">Oyuncu Değişikliği Yap</span>
+          <span id="subQuotaText" class="text-amber-300 font-bold">0 / 5</span>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
-          <select id="intOutSelect" class="sm:col-span-5 bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-xs"></select>
-          <select id="intInSelect" class="sm:col-span-5 bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-xs"></select>
-          <button id="intMakeSubBtn" class="sm:col-span-2 py-1.5 rounded-lg bg-amber-400 text-slate-950 font-black text-xs">Değiştir</button>
+          <select id="subOutSelect" class="sm:col-span-5 bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-2 text-xs text-white"></select>
+          <select id="subInSelect" class="sm:col-span-5 bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-2 text-xs text-white"></select>
+          <button id="btnConfirmSub" class="sm:col-span-2 py-2 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs">Değiştir</button>
         </div>
+        <div id="subPromptLog" class="text-[11px] text-emerald-300 space-y-1"></div>
       </div>
     </div>
   </div>
@@ -254,99 +234,162 @@ const DEFAULT_LEAGUES = [
   { id: 'GR', name: 'Super League',   country: 'Yunanistan', coeff: 0.79 }
 ];
 
-const FALLBACK_TEAMS = [
-  {
-    id: 'TR_BJK', code: 'BJK', name: 'Beşiktaş', leagueId: 'TR', leagueCoeff: 0.82,
-    naturalOffBall: 'press', naturalOnBall: 'possession',
-    homeProfile: { xg: 1.75, xga: 1.10, ppda: 9.2, possession: 57, setPieceFor: 1.08 },
-    awayProfile: { xg: 1.35, xga: 1.30, ppda: 11.4, possession: 51, setPieceFor: 1.02 },
-    players: [
-      { name: 'Mert Günok', pos: 'GK', subPos: 'GK', age: 36, starts10: 9, mins10: 810, isStarter: true, gkLongShotSave: 76, gkCrossClaim: 75, gkOneOnOne: 77 },
-      { name: 'Jonas Svensson', pos: 'DF', subPos: 'RB', age: 32, starts10: 8, mins10: 720, isStarter: true, crossing: 77, keyPass: 66 },
-      { name: 'Gabriel Paulista', pos: 'DF', subPos: 'CB', age: 34, starts10: 8, mins10: 710, isStarter: true, aerial: 82 },
-      { name: 'Emirhan Topçu', pos: 'DF', subPos: 'CB', age: 24, starts10: 7, mins10: 630, isStarter: true, aerial: 78 },
-      { name: 'Arthur Masuaku', pos: 'DF', subPos: 'LB', age: 31, starts10: 7, mins10: 610, isStarter: true, crossing: 81, keyPass: 70 },
-      { name: 'Gedson Fernandes', pos: 'MF', subPos: 'CM', age: 26, starts10: 10, mins10: 880, isStarter: true, keyPass: 79, longShotThreat: 78, finishing: 72 },
-      { name: 'Al-Musrati', pos: 'MF', subPos: 'CDM', age: 29, starts10: 8, mins10: 700, isStarter: true, longShotThreat: 75, ballRecovery: 84 },
-      { name: 'Rafa Silva', pos: 'MF', subPos: 'CAM', age: 32, starts10: 10, mins10: 870, isStarter: true, keyPass: 88, finishing: 80, longShotThreat: 80 },
-      { name: 'Milot Rashica', pos: 'FW', subPos: 'RW', age: 29, starts10: 8, mins10: 680, isStarter: true, crossing: 80, keyPass: 77, finishing: 74 },
-      { name: 'Semih Kılıçsoy', pos: 'FW', subPos: 'LW', age: 20, starts10: 7, mins10: 590, isStarter: true, finishing: 78, longShotThreat: 76 },
-      { name: 'Ciro Immobile', pos: 'FW', subPos: 'ST', age: 35, starts10: 9, mins10: 760, isStarter: true, finishing: 86, aerial: 76 }
-    ]
-  },
-  {
-    id: 'TR_GS', code: 'GS', name: 'Galatasaray', leagueId: 'TR', leagueCoeff: 0.82,
-    naturalOffBall: 'press', naturalOnBall: 'possession',
-    homeProfile: { xg: 2.05, xga: 0.95, ppda: 8.6, possession: 61, setPieceFor: 1.12 },
-    awayProfile: { xg: 1.65, xga: 1.15, ppda: 9.8, possession: 56, setPieceFor: 1.06 },
-    players: [
-      { name: 'Fernando Muslera', pos: 'GK', subPos: 'GK', age: 39, starts10: 9, mins10: 810, isStarter: true, gkLongShotSave: 75, gkCrossClaim: 74, gkOneOnOne: 78 },
-      { name: 'Kaan Ayhan', pos: 'DF', subPos: 'RB', age: 30, starts10: 8, mins10: 690, isStarter: true, crossing: 74, aerial: 76 },
-      { name: 'Davinson Sánchez', pos: 'DF', subPos: 'CB', age: 29, starts10: 9, mins10: 800, isStarter: true, aerial: 85 },
-      { name: 'Abdülkerim Bardakcı', pos: 'DF', subPos: 'CB', age: 31, starts10: 9, mins10: 790, isStarter: true, aerial: 83, longShotThreat: 70 },
-      { name: 'Ismail Jakobs', pos: 'DF', subPos: 'LB', age: 26, starts10: 7, mins10: 620, isStarter: true, crossing: 76, keyPass: 68 },
-      { name: 'Lucas Torreira', pos: 'MF', subPos: 'CDM', age: 29, starts10: 10, mins10: 870, isStarter: true, longShotThreat: 77, ballRecovery: 86 },
-      { name: 'Gabriel Sara', pos: 'MF', subPos: 'CM', age: 26, starts10: 10, mins10: 880, isStarter: true, keyPass: 87, crossing: 84, longShotThreat: 81 },
-      { name: 'Dries Mertens', pos: 'MF', subPos: 'CAM', age: 38, starts10: 8, mins10: 640, isStarter: true, keyPass: 86, finishing: 77 },
-      { name: 'Yunus Akgün', pos: 'FW', subPos: 'RW', age: 25, starts10: 9, mins10: 760, isStarter: true, keyPass: 82, finishing: 78 },
-      { name: 'Barış Alper Yılmaz', pos: 'FW', subPos: 'LW', age: 25, starts10: 9, mins10: 770, isStarter: true, aerial: 79, finishing: 76 },
-      { name: 'Victor Osimhen', pos: 'FW', subPos: 'ST', age: 27, starts10: 9, mins10: 780, isStarter: true, finishing: 89, aerial: 85 }
-    ]
-  }
-];
-
 const FORMATIONS = {
   '4-2-3-1': [
-    { key: 'GK',  lbl: 'KL',  pos: 'GK', accept: ['GK'], x: 50, y: 89 },
-    { key: 'LB',  lbl: 'SLB', pos: 'DF', accept: ['LB', 'LWB', 'CB'], x: 16, y: 71 },
-    { key: 'CB1', lbl: 'STP', pos: 'DF', accept: ['CB', 'CDM'], x: 38, y: 74 },
-    { key: 'CB2', lbl: 'STP', pos: 'DF', accept: ['CB', 'CDM'], x: 62, y: 74 },
-    { key: 'RB',  lbl: 'SĞB', pos: 'DF', accept: ['RB', 'RWB', 'CB'], x: 84, y: 71 },
-    { key: 'DM1', lbl: 'ÖL',  pos: 'MF', accept: ['CDM', 'CM'], x: 36, y: 54 },
-    { key: 'DM2', lbl: 'ÖL',  pos: 'MF', accept: ['CDM', 'CM'], x: 64, y: 54 },
-    { key: 'LW',  lbl: 'SLK', pos: 'FW', accept: ['LW', 'CAM', 'CM'], x: 18, y: 34 },
-    { key: 'CAM', lbl: 'OOS', pos: 'MF', accept: ['CAM', 'CM', 'ST'], x: 50, y: 36 },
-    { key: 'RW',  lbl: 'SĞK', pos: 'FW', accept: ['RW', 'CAM', 'CM'], x: 82, y: 34 },
-    { key: 'ST',  lbl: 'ST',  pos: 'FW', accept: ['ST', 'LW', 'RW'], x: 50, y: 15 }
+    { key: 'GK',  lbl: 'KL',  pos: 'GK', x: 50, y: 89 },
+    { key: 'LB',  lbl: 'SLB', pos: 'DF', x: 16, y: 71 },
+    { key: 'CB1', lbl: 'STP', pos: 'DF', x: 38, y: 74 },
+    { key: 'CB2', lbl: 'STP', pos: 'DF', x: 62, y: 74 },
+    { key: 'RB',  lbl: 'SĞB', pos: 'DF', x: 84, y: 71 },
+    { key: 'DM1', lbl: 'ÖL',  pos: 'MF', x: 36, y: 54 },
+    { key: 'DM2', lbl: 'ÖL',  pos: 'MF', x: 64, y: 54 },
+    { key: 'LW',  lbl: 'SLK', pos: 'FW', x: 18, y: 34 },
+    { key: 'CAM', lbl: 'OOS', pos: 'MF', x: 50, y: 36 },
+    { key: 'RW',  lbl: 'SĞK', pos: 'FW', x: 82, y: 34 },
+    { key: 'ST',  lbl: 'ST',  pos: 'FW', x: 50, y: 15 }
   ],
   '4-3-3': [
-    { key: 'GK',  lbl: 'KL',  pos: 'GK', accept: ['GK'], x: 50, y: 89 },
-    { key: 'LB',  lbl: 'SLB', pos: 'DF', accept: ['LB', 'LWB', 'CB'], x: 16, y: 71 },
-    { key: 'CB1', lbl: 'STP', pos: 'DF', accept: ['CB', 'CDM'], x: 38, y: 74 },
-    { key: 'CB2', lbl: 'STP', pos: 'DF', accept: ['CB', 'CDM'], x: 62, y: 74 },
-    { key: 'RB',  lbl: 'SĞB', pos: 'DF', accept: ['RB', 'RWB', 'CB'], x: 84, y: 71 },
-    { key: 'DM',  lbl: 'ÖL',  pos: 'MF', accept: ['CDM', 'CM'], x: 50, y: 56 },
-    { key: 'CM1', lbl: 'MO',  pos: 'MF', accept: ['CM', 'CAM', 'CDM'], x: 30, y: 43 },
-    { key: 'CM2', lbl: 'MO',  pos: 'MF', accept: ['CM', 'CAM', 'CDM'], x: 70, y: 43 },
-    { key: 'LW',  lbl: 'SLK', pos: 'FW', accept: ['LW', 'CAM', 'ST'], x: 18, y: 22 },
-    { key: 'ST',  lbl: 'ST',  pos: 'FW', accept: ['ST'], x: 50, y: 14 },
-    { key: 'RW',  lbl: 'SĞK', pos: 'FW', accept: ['RW', 'CAM', 'ST'], x: 82, y: 22 }
+    { key: 'GK',  lbl: 'KL',  pos: 'GK', x: 50, y: 89 },
+    { key: 'LB',  lbl: 'SLB', pos: 'DF', x: 16, y: 71 },
+    { key: 'CB1', lbl: 'STP', pos: 'DF', x: 38, y: 74 },
+    { key: 'CB2', lbl: 'STP', pos: 'DF', x: 62, y: 74 },
+    { key: 'RB',  lbl: 'SĞB', pos: 'DF', x: 84, y: 71 },
+    { key: 'DM',  lbl: 'ÖL',  pos: 'MF', x: 50, y: 56 },
+    { key: 'CM1', lbl: 'MO',  pos: 'MF', x: 30, y: 43 },
+    { key: 'CM2', lbl: 'MO',  pos: 'MF', x: 70, y: 43 },
+    { key: 'LW',  lbl: 'SLK', pos: 'FW', x: 18, y: 22 },
+    { key: 'ST',  lbl: 'ST',  pos: 'FW', x: 50, y: 14 },
+    { key: 'RW',  lbl: 'SĞK', pos: 'FW', x: 82, y: 22 }
   ],
   '4-4-2': [
-    { key: 'GK',  lbl: 'KL',  pos: 'GK', accept: ['GK'], x: 50, y: 89 },
-    { key: 'LB',  lbl: 'SLB', pos: 'DF', accept: ['LB', 'LWB', 'CB'], x: 16, y: 71 },
-    { key: 'CB1', lbl: 'STP', pos: 'DF', accept: ['CB', 'CDM'], x: 38, y: 74 },
-    { key: 'CB2', lbl: 'STP', pos: 'DF', accept: ['CB', 'CDM'], x: 62, y: 74 },
-    { key: 'RB',  lbl: 'SĞB', pos: 'DF', accept: ['RB', 'RWB', 'CB'], x: 84, y: 71 },
-    { key: 'LW',  lbl: 'SLK', pos: 'FW', accept: ['LW', 'CM', 'LB'], x: 16, y: 44 },
-    { key: 'CM1', lbl: 'MO',  pos: 'MF', accept: ['CM', 'CDM', 'CAM'], x: 38, y: 47 },
-    { key: 'CM2', lbl: 'MO',  pos: 'MF', accept: ['CM', 'CDM', 'CAM'], x: 62, y: 47 },
-    { key: 'RW',  lbl: 'SĞK', pos: 'FW', accept: ['RW', 'CM', 'RB'], x: 84, y: 44 },
-    { key: 'ST1', lbl: 'ST',  pos: 'FW', accept: ['ST'], x: 36, y: 16 },
-    { key: 'ST2', lbl: 'ST',  pos: 'FW', accept: ['ST', 'CAM'], x: 64, y: 16 }
+    { key: 'GK',  lbl: 'KL',  pos: 'GK', x: 50, y: 89 },
+    { key: 'LB',  lbl: 'SLB', pos: 'DF', x: 16, y: 71 },
+    { key: 'CB1', lbl: 'STP', pos: 'DF', x: 38, y: 74 },
+    { key: 'CB2', lbl: 'STP', pos: 'DF', x: 62, y: 74 },
+    { key: 'RB',  lbl: 'SĞB', pos: 'DF', x: 84, y: 71 },
+    { key: 'LW',  lbl: 'SLK', pos: 'FW', x: 16, y: 44 },
+    { key: 'CM1', lbl: 'MO',  pos: 'MF', x: 38, y: 47 },
+    { key: 'CM2', lbl: 'MO',  pos: 'MF', x: 62, y: 47 },
+    { key: 'RW',  lbl: 'SĞK', pos: 'FW', x: 84, y: 44 },
+    { key: 'ST1', lbl: 'ST',  pos: 'FW', x: 36, y: 16 },
+    { key: 'ST2', lbl: 'ST',  pos: 'FW', x: 64, y: 16 }
   ],
   '3-5-2': [
-    { key: 'GK',  lbl: 'KL',  pos: 'GK', accept: ['GK'], x: 50, y: 89 },
-    { key: 'CB1', lbl: 'STP', pos: 'DF', accept: ['CB', 'LB'], x: 25, y: 74 },
-    { key: 'CB2', lbl: 'STP', pos: 'DF', accept: ['CB', 'CDM'], x: 50, y: 76 },
-    { key: 'CB3', lbl: 'STP', pos: 'DF', accept: ['CB', 'RB'], x: 75, y: 74 },
-    { key: 'LWB', lbl: 'SLK', pos: 'DF', accept: ['LWB', 'LB', 'LW', 'CM'], x: 12, y: 50 },
-    { key: 'DM',  lbl: 'ÖL',  pos: 'MF', accept: ['CDM', 'CM'], x: 42, y: 55 },
-    { key: 'CM1', lbl: 'MO',  pos: 'MF', accept: ['CM', 'CAM'], x: 64, y: 55 },
-    { key: 'CAM', lbl: 'OOS', pos: 'MF', accept: ['CAM', 'CM'], x: 50, y: 37 },
-    { key: 'RWB', lbl: 'SĞK', pos: 'DF', accept: ['RWB', 'RB', 'RW', 'CM'], x: 88, y: 50 },
-    { key: 'ST1', lbl: 'ST',  pos: 'FW', accept: ['ST', 'CAM'], x: 36, y: 16 },
-    { key: 'ST2', lbl: 'ST',  pos: 'FW', accept: ['ST', 'LW', 'RW'], x: 64, y: 16 }
+    { key: 'GK',  lbl: 'KL',  pos: 'GK', x: 50, y: 89 },
+    { key: 'CB1', lbl: 'STP', pos: 'DF', x: 25, y: 74 },
+    { key: 'CB2', lbl: 'STP', pos: 'DF', x: 50, y: 76 },
+    { key: 'CB3', lbl: 'STP', pos: 'DF', x: 75, y: 74 },
+    { key: 'LWB', lbl: 'SLK', pos: 'DF', x: 12, y: 50 },
+    { key: 'DM',  lbl: 'ÖL',  pos: 'MF', x: 42, y: 55 },
+    { key: 'CM1', lbl: 'MO',  pos: 'MF', x: 64, y: 55 },
+    { key: 'CAM', lbl: 'OOS', pos: 'MF', x: 50, y: 37 },
+    { key: 'RWB', lbl: 'SĞK', pos: 'DF', x: 88, y: 50 },
+    { key: 'ST1', lbl: 'ST',  pos: 'FW', x: 36, y: 16 },
+    { key: 'ST2', lbl: 'ST',  pos: 'FW', x: 64, y: 16 }
+  ],
+  '3-4-2-1': [
+    { key: 'GK',  lbl: 'KL',  pos: 'GK', x: 50, y: 89 },
+    { key: 'CB1', lbl: 'STP', pos: 'DF', x: 25, y: 74 },
+    { key: 'CB2', lbl: 'STP', pos: 'DF', x: 50, y: 76 },
+    { key: 'CB3', lbl: 'STP', pos: 'DF', x: 75, y: 74 },
+    { key: 'LWB', lbl: 'SLB', pos: 'DF', x: 13, y: 52 },
+    { key: 'CM1', lbl: 'MO',  pos: 'MF', x: 38, y: 54 },
+    { key: 'CM2', lbl: 'MO',  pos: 'MF', x: 62, y: 54 },
+    { key: 'RWB', lbl: 'SĞB', pos: 'DF', x: 87, y: 52 },
+    { key: 'CAM1',lbl: 'OOS', pos: 'MF', x: 33, y: 33 },
+    { key: 'CAM2',lbl: 'OOS', pos: 'MF', x: 67, y: 33 },
+    { key: 'ST',  lbl: 'ST',  pos: 'FW', x: 50, y: 15 }
+  ],
+  '4-1-4-1': [
+    { key: 'GK',  lbl: 'KL',  pos: 'GK', x: 50, y: 89 },
+    { key: 'LB',  lbl: 'SLB', pos: 'DF', x: 15, y: 71 },
+    { key: 'CB1', lbl: 'STP', pos: 'DF', x: 38, y: 74 },
+    { key: 'CB2', lbl: 'STP', pos: 'DF', x: 62, y: 74 },
+    { key: 'RB',  lbl: 'SĞB', pos: 'DF', x: 85, y: 71 },
+    { key: 'DM',  lbl: 'ÖL',  pos: 'MF', x: 50, y: 57 },
+    { key: 'LW',  lbl: 'SLK', pos: 'FW', x: 16, y: 38 },
+    { key: 'CM1', lbl: 'MO',  pos: 'MF', x: 38, y: 40 },
+    { key: 'CM2', lbl: 'MO',  pos: 'MF', x: 62, y: 40 },
+    { key: 'RW',  lbl: 'SĞK', pos: 'FW', x: 84, y: 38 },
+    { key: 'ST',  lbl: 'ST',  pos: 'FW', x: 50, y: 15 }
+  ],
+  '4-3-1-2': [
+    { key: 'GK',  lbl: 'KL',  pos: 'GK', x: 50, y: 89 },
+    { key: 'LB',  lbl: 'SLB', pos: 'DF', x: 15, y: 71 },
+    { key: 'CB1', lbl: 'STP', pos: 'DF', x: 38, y: 74 },
+    { key: 'CB2', lbl: 'STP', pos: 'DF', x: 62, y: 74 },
+    { key: 'RB',  lbl: 'SĞB', pos: 'DF', x: 85, y: 71 },
+    { key: 'CM1', lbl: 'MO',  pos: 'MF', x: 28, y: 54 },
+    { key: 'DM',  lbl: 'ÖL',  pos: 'MF', x: 50, y: 57 },
+    { key: 'CM2', lbl: 'MO',  pos: 'MF', x: 72, y: 54 },
+    { key: 'CAM', lbl: 'OOS', pos: 'MF', x: 50, y: 36 },
+    { key: 'ST1', lbl: 'ST',  pos: 'FW', x: 36, y: 16 },
+    { key: 'ST2', lbl: 'ST',  pos: 'FW', x: 64, y: 16 }
+  ],
+  '4-2-2-2': [
+    { key: 'GK',  lbl: 'KL',  pos: 'GK', x: 50, y: 89 },
+    { key: 'LB',  lbl: 'SLB', pos: 'DF', x: 15, y: 71 },
+    { key: 'CB1', lbl: 'STP', pos: 'DF', x: 38, y: 74 },
+    { key: 'CB2', lbl: 'STP', pos: 'DF', x: 62, y: 74 },
+    { key: 'RB',  lbl: 'SĞB', pos: 'DF', x: 85, y: 71 },
+    { key: 'DM1', lbl: 'ÖL',  pos: 'MF', x: 36, y: 56 },
+    { key: 'DM2', lbl: 'ÖL',  pos: 'MF', x: 64, y: 56 },
+    { key: 'CAM1',lbl: 'SOK', pos: 'MF', x: 26, y: 35 },
+    { key: 'CAM2',lbl: 'SOK', pos: 'MF', x: 74, y: 35 },
+    { key: 'ST1', lbl: 'ST',  pos: 'FW', x: 36, y: 16 },
+    { key: 'ST2', lbl: 'ST',  pos: 'FW', x: 64, y: 16 }
+  ],
+  '3-4-3': [
+    { key: 'GK',  lbl: 'KL',  pos: 'GK', x: 50, y: 89 },
+    { key: 'CB1', lbl: 'STP', pos: 'DF', x: 25, y: 74 },
+    { key: 'CB2', lbl: 'STP', pos: 'DF', x: 50, y: 76 },
+    { key: 'CB3', lbl: 'STP', pos: 'DF', x: 75, y: 74 },
+    { key: 'LWB', lbl: 'SLB', pos: 'DF', x: 13, y: 50 },
+    { key: 'CM1', lbl: 'MO',  pos: 'MF', x: 38, y: 52 },
+    { key: 'CM2', lbl: 'MO',  pos: 'MF', x: 62, y: 52 },
+    { key: 'RWB', lbl: 'SĞB', pos: 'DF', x: 87, y: 50 },
+    { key: 'LW',  lbl: 'SLK', pos: 'FW', x: 18, y: 22 },
+    { key: 'ST',  lbl: 'ST',  pos: 'FW', x: 50, y: 14 },
+    { key: 'RW',  lbl: 'SĞK', pos: 'FW', x: 82, y: 22 }
+  ],
+  '5-3-2': [
+    { key: 'GK',  lbl: 'KL',  pos: 'GK', x: 50, y: 89 },
+    { key: 'LWB', lbl: 'SLB', pos: 'DF', x: 11, y: 66 },
+    { key: 'CB1', lbl: 'STP', pos: 'DF', x: 29, y: 74 },
+    { key: 'CB2', lbl: 'STP', pos: 'DF', x: 50, y: 76 },
+    { key: 'CB3', lbl: 'STP', pos: 'DF', x: 71, y: 74 },
+    { key: 'RWB', lbl: 'SĞB', pos: 'DF', x: 89, y: 66 },
+    { key: 'CM1', lbl: 'MO',  pos: 'MF', x: 30, y: 47 },
+    { key: 'CM2', lbl: 'MO',  pos: 'MF', x: 50, y: 50 },
+    { key: 'CM3', lbl: 'MO',  pos: 'MF', x: 70, y: 47 },
+    { key: 'ST1', lbl: 'ST',  pos: 'FW', x: 36, y: 16 },
+    { key: 'ST2', lbl: 'ST',  pos: 'FW', x: 64, y: 16 }
+  ],
+  '5-4-1': [
+    { key: 'GK',  lbl: 'KL',  pos: 'GK', x: 50, y: 89 },
+    { key: 'LWB', lbl: 'SLB', pos: 'DF', x: 11, y: 66 },
+    { key: 'CB1', lbl: 'STP', pos: 'DF', x: 29, y: 74 },
+    { key: 'CB2', lbl: 'STP', pos: 'DF', x: 50, y: 76 },
+    { key: 'CB3', lbl: 'STP', pos: 'DF', x: 71, y: 74 },
+    { key: 'RWB', lbl: 'SĞB', pos: 'DF', x: 89, y: 66 },
+    { key: 'LW',  lbl: 'SLK', pos: 'FW', x: 16, y: 42 },
+    { key: 'CM1', lbl: 'MO',  pos: 'MF', x: 38, y: 46 },
+    { key: 'CM2', lbl: 'MO',  pos: 'MF', x: 62, y: 46 },
+    { key: 'RW',  lbl: 'SĞK', pos: 'FW', x: 84, y: 42 },
+    { key: 'ST',  lbl: 'ST',  pos: 'FW', x: 50, y: 15 }
+  ],
+  '4-5-1': [
+    { key: 'GK',  lbl: 'KL',  pos: 'GK', x: 50, y: 89 },
+    { key: 'LB',  lbl: 'SLB', pos: 'DF', x: 15, y: 71 },
+    { key: 'CB1', lbl: 'STP', pos: 'DF', x: 38, y: 74 },
+    { key: 'CB2', lbl: 'STP', pos: 'DF', x: 62, y: 74 },
+    { key: 'RB',  lbl: 'SĞB', pos: 'DF', x: 85, y: 71 },
+    { key: 'LW',  lbl: 'SLK', pos: 'FW', x: 14, y: 44 },
+    { key: 'CM1', lbl: 'MO',  pos: 'MF', x: 32, y: 48 },
+    { key: 'DM',  lbl: 'ÖL',  pos: 'MF', x: 50, y: 54 },
+    { key: 'CM2', lbl: 'MO',  pos: 'MF', x: 68, y: 48 },
+    { key: 'RW',  lbl: 'SĞK', pos: 'FW', x: 86, y: 44 },
+    { key: 'ST',  lbl: 'ST',  pos: 'FW', x: 50, y: 15 }
   ]
 };
 
@@ -369,33 +412,32 @@ const BUILD_UP = [
   { id: 'direct_long', tr: 'Uzun Top',      en: 'Long Ball' }
 ];
 
+const PROMPT_MINUTES = new Set([15, 30, 45, 60, 75, 85]);
+
 const $ = id => document.getElementById(id);
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 
 let state = {
   lang: 'tr',
-  data: { leagues: DEFAULT_LEAGUES, teams: FALLBACK_TEAMS },
+  data: { leagues: DEFAULT_LEAGUES, teams: [] },
   activeComp: 'TR',
-  homeId: 'TR_BJK',
-  awayId: 'TR_GS',
+  homeId: null,
+  awayId: null,
   homeForm: '4-2-3-1',
   awayForm: '4-2-3-1',
   homeOff: 'press',
   homeOn: 'possession',
   homeBu: 'short_pass',
-  awayOff: 'press',
-  awayOn: 'possession',
-  awayBu: 'short_pass',
-  missing: new Set(),
-  timer: null
+  awayOff: 'midblock',
+  awayOn: 'balanced',
+  awayBu: 'mixed',
+  homeBoard: {},
+  awayBoard: {},
+  activeSlotKey: { home: null, away: null },
+  timer: null,
+  live: null,
+  subTab: 'home'
 };
-
-function showBanner(msg) {
-  const b = $('statusBanner');
-  if (!b) return;
-  b.textContent = msg;
-  b.classList.remove('hidden');
-}
 
 function normalizeLeagueId(team) {
   if (team.leagueId) return team.leagueId;
@@ -411,8 +453,7 @@ function getFilteredTeams() {
   const all = state.data.teams || [];
   if (state.activeComp === 'ALL') return all;
   if (['UCL', 'UEL', 'UECL'].includes(state.activeComp)) return all.filter(t => t.uefaCup === state.activeComp);
-  const byLg = all.filter(t => normalizeLeagueId(t) === state.activeComp);
-  return byLg.length ? byLg : all;
+  return all.filter(t => normalizeLeagueId(t) === state.activeComp);
 }
 
 function getProfile(team, side, venue) {
@@ -422,17 +463,9 @@ function getProfile(team, side, venue) {
   return team;
 }
 
-function getSubPos(p, idx = 0) {
-  if (p.subPos) return p.subPos;
-  if (p.role && FORMATIONS['4-2-3-1'].some(s => s.accept.includes(p.role))) return p.role;
-  if (p.pos === 'GK') return 'GK';
-  if (p.pos === 'DF') return ['CB', 'CB', 'LB', 'RB'][idx % 4];
-  if (p.pos === 'MF') return ['CDM', 'CM', 'CAM', 'CM'][idx % 4];
-  return ['ST', 'LW', 'RW', 'ST'][idx % 4];
-}
-
 function enrichPlayer(p, idx = 0) {
-  const subPos = getSubPos(p, idx);
+  const pos = p.pos || 'MF';
+  const subPos = p.subPos || p.role || (pos === 'GK' ? 'GK' : pos === 'DF' ? ['CB', 'CB', 'LB', 'RB'][idx % 4] : pos === 'FW' ? ['ST', 'LW', 'RW', 'ST'][idx % 4] : ['CDM', 'CM', 'CAM', 'CM'][idx % 4]);
   const roleMap = {
     GK:  { kp: 18, fin: 10, aer: 74, ls: 6,  cr: 15, lp: 68, rec: 68 },
     CB:  { kp: 45, fin: 38, aer: 80, ls: 36, cr: 32, lp: 69, rec: 78 },
@@ -448,13 +481,10 @@ function enrichPlayer(p, idx = 0) {
     ST:  { kp: 64, fin: 84, aer: 76, ls: 66, cr: 54, lp: 52, rec: 48 }
   };
   const r = roleMap[subPos] || roleMap.CM;
-  const pos = p.pos || (subPos === 'GK' ? 'GK' : ['CB', 'LB', 'RB', 'LWB', 'RWB'].includes(subPos) ? 'DF' : ['ST', 'LW', 'RW'].includes(subPos) ? 'FW' : 'MF');
   return {
     ...p,
     pos,
     subPos,
-    starts10: Number(p.starts10 ?? p.starts ?? 0),
-    mins10: Number(p.mins10 ?? p.minutes ?? 0),
     keyPass: p.keyPass ?? r.kp,
     finishing: p.finishing ?? r.fin,
     aerial: p.aerial ?? r.aer,
@@ -468,39 +498,17 @@ function enrichPlayer(p, idx = 0) {
   };
 }
 
-function resolveLineup(team, formKey) {
+function getBoardPlayers(team, formKey, boardMap) {
   const slots = FORMATIONS[formKey] || FORMATIONS['4-2-3-1'];
   const all = (team.players || []).map((p, i) => enrichPlayer(p, i));
-  const playScore = p => (p.starts10 * 140) + p.mins10 + (p.isStarter ? 400 : 0) + ((p.rating || p.impact || 70) * 3);
-  const sorted = [...all].sort((a, b) => playScore(b) - playScore(a));
-
-  const idealUsed = new Set();
-  const idealXI = slots.map(sl => {
-    const cand = sorted.find(p => !idealUsed.has(p.name) && sl.accept.includes(p.subPos))
-      || sorted.find(p => !idealUsed.has(p.name) && p.pos === sl.pos)
-      || sorted.find(p => !idealUsed.has(p.name) && (sl.pos === 'GK' ? p.pos === 'GK' : p.pos !== 'GK'));
-    if (cand) idealUsed.add(cand.name);
-    return { slot: sl, player: cand };
-  });
-
-  const idealNames = new Set(idealXI.map(x => x.player?.name).filter(Boolean));
-  const avail = sorted.filter(p => !state.missing.has(`${team.id}:${p.name}`));
-  const used = new Set();
-
-  const activeXI = idealXI.map(({ slot, player }) => {
-    if (player && !state.missing.has(`${team.id}:${player.name}`)) {
-      used.add(player.name);
-      return { slot, player, replacedFrom: null };
-    }
-    const sub = avail.find(p => !used.has(p.name) && slot.accept.includes(p.subPos))
-      || avail.find(p => !used.has(p.name) && p.pos === slot.pos)
-      || avail.find(p => !used.has(p.name) && (slot.pos === 'GK' ? p.pos === 'GK' : p.pos !== 'GK'));
-    if (sub) used.add(sub.name);
-    return { slot, player: sub, replacedFrom: player?.name || null };
-  });
-
-  const bench = avail.filter(p => !used.has(p.name));
-  return { all, sorted, idealNames, activeXI, bench };
+  const byName = new Map(all.map(p => [p.name, p]));
+  const placed = slots.map(sl => ({
+    slot: sl,
+    player: boardMap[sl.key] ? (byName.get(boardMap[sl.key]) || null) : null
+  }));
+  const placedNames = new Set(placed.map(x => x.player?.name).filter(Boolean));
+  const squadPool = all.filter(p => !placedNames.has(p.name));
+  return { all, placed, placedNames, squadPool };
 }
 
 function cohesionPenalty(team, off, on) {
@@ -517,7 +525,7 @@ function cohesionPenalty(team, off, on) {
 
 function pickWeighted(list, wFn, excludeName = null) {
   const pool = list.filter(p => p.pos !== 'GK' && p.name !== excludeName);
-  if (!pool.length) return list[0];
+  if (!pool.length) return list[0] || { name: 'Oyuncu', pos: 'MF', subPos: 'CM', keyPass: 60, finishing: 60, aerial: 60, longShot: 55, crossing: 55, longPass: 60 };
   const weights = pool.map(p => Math.max(0.5, wFn(p)));
   const sum = weights.reduce((a, b) => a + b, 0);
   let r = Math.random() * sum;
@@ -531,20 +539,18 @@ function pickWeighted(list, wFn, excludeName = null) {
 function calcXG(home, away, opts) {
   const hp = getProfile(home, 'home', opts.venue);
   const ap = getProfile(away, 'away', opts.venue);
-  const hLine = resolveLineup(home, opts.homeForm);
-  const aLine = resolveLineup(away, opts.awayForm);
+  const hB = getBoardPlayers(home, opts.homeForm, opts.homeBoard);
+  const aB = getBoardPlayers(away, opts.awayForm, opts.awayBoard);
 
-  const hXI = hLine.activeXI.map(x => x.player).filter(Boolean);
-  const aXI = aLine.activeXI.map(x => x.player).filter(Boolean);
-  const hIdeal = hLine.all.filter(p => hLine.idealNames.has(p.name));
-  const aIdeal = aLine.all.filter(p => aLine.idealNames.has(p.name));
+  const hXI = hB.placed.map(x => x.player).filter(Boolean);
+  const aXI = aB.placed.map(x => x.player).filter(Boolean);
+
+  const hCountRatio = clamp(0.65 + (hXI.length / 11) * 0.35, 0.65, 1.0);
+  const aCountRatio = clamp(0.65 + (aXI.length / 11) * 0.35, 0.65, 1.0);
 
   const sumBy = (arr, k) => arr.filter(p => p.pos !== 'GK').reduce((s, p) => s + (p[k] || 50), 0);
-  const hKpRatio = clamp((sumBy(hXI, 'keyPass') + sumBy(hXI, 'crossing') * 0.5) / Math.max(1, sumBy(hIdeal, 'keyPass') + sumBy(hIdeal, 'crossing') * 0.5), 0.78, 1.12);
-  const aKpRatio = clamp((sumBy(aXI, 'keyPass') + sumBy(aXI, 'crossing') * 0.5) / Math.max(1, sumBy(aIdeal, 'keyPass') + sumBy(aIdeal, 'crossing') * 0.5), 0.78, 1.12);
-
-  const hFinRatio = clamp(sumBy(hXI, 'finishing') / Math.max(1, sumBy(hIdeal, 'finishing')), 0.80, 1.10);
-  const aFinRatio = clamp(sumBy(aXI, 'finishing') / Math.max(1, sumBy(aIdeal, 'finishing')), 0.80, 1.10);
+  const hKpFactor = hXI.length ? clamp(0.82 + (sumBy(hXI, 'keyPass') / 620) * 0.25, 0.78, 1.15) : 0.80;
+  const aKpFactor = aXI.length ? clamp(0.82 + (sumBy(aXI, 'keyPass') / 620) * 0.25, 0.78, 1.15) : 0.80;
 
   const hCoh = cohesionPenalty(home, opts.homeOff, opts.homeOn);
   const aCoh = cohesionPenalty(away, opts.awayOff, opts.awayOn);
@@ -554,38 +560,47 @@ function calcXG(home, away, opts) {
 
   const hBuMult = opts.homeBu === 'wing_cross' ? (0.94 + (sumBy(hXI, 'crossing') / 450) * 0.14)
     : opts.homeBu === 'direct_long' ? (0.94 + (sumBy(hXI, 'longPass') / 550) * 0.14)
-    : (0.95 + hKpRatio * 0.08);
+    : (0.95 + hKpFactor * 0.06);
 
   const aBuMult = opts.awayBu === 'wing_cross' ? (0.94 + (sumBy(aXI, 'crossing') / 450) * 0.14)
     : opts.awayBu === 'direct_long' ? (0.94 + (sumBy(aXI, 'longPass') / 550) * 0.14)
-    : (0.95 + aKpRatio * 0.08);
+    : (0.95 + aKpFactor * 0.06);
 
   const rainFactor = opts.weather === 'rain' ? (opts.homeBu === 'short_pass' ? 0.92 : 1.04) : 1.0;
-  const hXg = Math.max(0.25, ((hp.xg + ap.xga) / 2) * hScale * (1 - hCoh.pen) * hKpRatio * hFinRatio * hBuMult * rainFactor);
-  const aXg = Math.max(0.25, ((ap.xg + hp.xga) / 2) * aScale * (1 - aCoh.pen) * aKpRatio * aFinRatio * aBuMult * rainFactor);
+  const hXg = Math.max(0.25, ((hp.xg + ap.xga) / 2) * hScale * (1 - hCoh.pen) * hCountRatio * hKpFactor * hBuMult * rainFactor);
+  const aXg = Math.max(0.25, ((ap.xg + hp.xga) / 2) * aScale * (1 - aCoh.pen) * aCountRatio * aKpFactor * aBuMult * rainFactor);
 
-  return { hXg, aXg, hp, ap, hLine, aLine, hCoh, aCoh };
+  return { hXg, aXg, hp, ap, hB, aB, hCoh, aCoh };
 }
 
-function simulateMatch(home, away, opts) {
+function createSimSession(home, away, opts) {
   const mData = calcXG(home, away, opts);
-  const hOnPitch = mData.hLine.activeXI.map(x => x.player).filter(Boolean);
-  const aOnPitch = mData.aLine.activeXI.map(x => x.player).filter(Boolean);
-  const hBench = [...mData.hLine.bench];
-  const aBench = [...mData.aLine.bench];
+  const hOnPitch = mData.hB.placed.map(x => x.player).filter(Boolean);
+  const aOnPitch = mData.aB.placed.map(x => x.player).filter(Boolean);
+  const hBench = [...mData.hB.squadPool];
+  const aBench = [...mData.aB.squadPool];
 
-  let hScore = 0, aScore = 0, hXg = 0, aXg = 0;
-  const events = [];
-  const factors = [];
+  return {
+    home, away,
+    opts: { ...opts },
+    mData,
+    hOnPitch, aOnPitch,
+    hBench, aBench,
+    hSubs: [], aSubs: [],
+    min: 0,
+    hScore: 0, aScore: 0,
+    hXg: 0, aXg: 0,
+    events: [],
+    promptedMins: new Set()
+  };
+}
 
-  const replacedH = mData.hLine.activeXI.filter(x => x.replacedFrom);
-  const replacedA = mData.aLine.activeXI.filter(x => x.replacedFrom);
-  if (replacedH.length) factors.push(`${home.name} İdeal 11'de eksik yerine yedek oyuncu görev aldı.`);
-  if (replacedA.length) factors.push(`${away.name} İdeal 11'de eksik yerine yedek oyuncu görev aldı.`);
-  if (mData.hCoh.warn) factors.push(`${home.name}: ${mData.hCoh.warn}`);
-  if (mData.aCoh.warn) factors.push(`${away.name}: ${mData.aCoh.warn}`);
+function stepSimMinute(sess) {
+  sess.min++;
+  const min = sess.min;
+  const { home, away, opts, mData } = sess;
 
-  const tryGoal = (side, min, minXg, attPool, defPool, buMode) => {
+  const tryGoal = (side, minXg, attPool, defPool, buMode) => {
     if (Math.random() >= minXg * 0.95) return;
     const isHome = side === 'home';
     const team = isHome ? home : away;
@@ -609,8 +624,8 @@ function simulateMatch(home, away, opts) {
       if (Math.random() < 0.45 * gkDef) {
         const scorer = pickWeighted(attPool, p => Math.pow(p.aerial || 55, 2));
         const crosser = pickAssist(scorer);
-        if (isHome) hScore++; else aScore++;
-        events.push({ min, goal: true, text: `⚽ ${min}' Duran top! ${crosser.name} ortaladı, ${scorer.name} kafayla bitirdi (${team.name})` });
+        if (isHome) sess.hScore++; else sess.aScore++;
+        sess.events.push({ min, goal: true, side, text: `⚽ ${min}' Duran top! ${crosser.name} ortaladı, ${scorer.name} kafayla bitirdi (${team.name})` });
       }
       return;
     }
@@ -622,8 +637,8 @@ function simulateMatch(home, away, opts) {
       });
       const gkSave = clamp((oppGk.gkLongSave || 73) / 100, 0.58, 0.88);
       if (Math.random() < (0.34 - gkSave * 0.22) * (1 + ((shooter.longShot || 60) - 60) * 0.008)) {
-        if (isHome) hScore++; else aScore++;
-        events.push({ min, goal: true, text: `⚽ ${min}' Uzaktan şut! ${shooter.name} ceza sahası dışından vurdu (${team.name})` });
+        if (isHome) sess.hScore++; else sess.aScore++;
+        sess.events.push({ min, goal: true, side, text: `⚽ ${min}' Uzaktan şut! ${shooter.name} ceza sahası dışından vurdu (${team.name})` });
       }
       return;
     }
@@ -632,43 +647,39 @@ function simulateMatch(home, away, opts) {
     const assister = pickAssist(scorer);
     const gk1v1 = clamp(1.05 - ((oppGk.gk1v1 || 75) - 75) * 0.01, 0.80, 1.22);
     if (Math.random() < 0.42 * gk1v1) {
-      if (isHome) hScore++; else aScore++;
+      if (isHome) sess.hScore++; else sess.aScore++;
       const tag = ['LB', 'RB', 'LWB', 'RWB'].includes(assister.subPos) || buMode === 'wing_cross' ? 'Kanat ortası!'
         : buMode === 'direct_long' ? 'Uzun top!' : 'Kilit pas!';
-      events.push({ min, goal: true, text: `⚽ ${min}' ${tag} ${assister.name} hazırladı, ${scorer.name} attı (${team.name})` });
+      sess.events.push({ min, goal: true, side, text: `⚽ ${min}' ${tag} ${assister.name} hazırladı, ${scorer.name} attı (${team.name})` });
     }
   };
 
-  for (let min = 1; min <= 90; min++) {
-    if (min === 63 || min === 72) {
-      [[hOnPitch, hBench, home], [aOnPitch, aBench, away]].forEach(([onArr, bArr, tm]) => {
-        if (!bArr.length) return;
-        const outIdx = onArr.findIndex(p => p.pos !== 'GK' && !p._subbed);
-        if (outIdx !== -1) {
-          const outP = onArr[outIdx];
-          const inIdx = bArr.findIndex(p => p.pos === outP.pos);
-          const chosenIdx = inIdx !== -1 ? inIdx : 0;
-          const inP = { ...bArr[chosenIdx], _subbed: true };
-          bArr.splice(chosenIdx, 1);
-          onArr[outIdx] = inP;
-          events.push({ min, goal: false, text: `🔄 ${min}' ${tm.name}: ${inP.name} oyunda, ${outP.name} kenarda` });
-        }
-      });
-    }
+  const hSubBoost = 1 + Math.min(0.08, sess.hSubs.length * 0.02);
+  const aSubBoost = 1 + Math.min(0.08, sess.aSubs.length * 0.02);
+  const lateH = (min > 68 && opts.homeOff === 'press' ? 0.92 : 1.0) * hSubBoost;
+  const lateA = (min > 68 && opts.awayOff === 'press' ? 0.92 : 1.0) * aSubBoost;
 
-    const lateH = min > 68 && opts.homeOff === 'press' ? 0.92 : 1.0;
-    const lateA = min > 68 && opts.awayOff === 'press' ? 0.92 : 1.0;
-    const pH = (mData.hXg / 90) * lateH;
-    const pA = (mData.aXg / 90) * lateA;
-    hXg += pH;
-    aXg += pA;
+  const pH = (mData.hXg / 90) * lateH;
+  const pA = (mData.aXg / 90) * lateA;
+  sess.hXg += pH;
+  sess.aXg += pA;
 
-    tryGoal('home', min, pH, hOnPitch, aOnPitch, opts.homeBu);
-    tryGoal('away', min, pA, aOnPitch, hOnPitch, opts.awayBu);
-  }
+  tryGoal('home', pH, sess.hOnPitch, sess.aOnPitch, opts.homeBu);
+  tryGoal('away', pA, sess.aOnPitch, sess.hOnPitch, opts.awayBu);
+}
 
-  if (!factors.length) factors.push('Her iki takım da İdeal 11 ve doğal oyun kurulumuna sadık kaldı.');
-  return { hScore, aScore, hXg: +hXg.toFixed(2), aXg: +aXg.toFixed(2), events, factors };
+function buildFactors(sess) {
+  const { home, away, mData } = sess;
+  const factors = [];
+  const hMissingCount = (FORMATIONS[sess.opts.homeForm] || FORMATIONS['4-2-3-1']).length - sess.hOnPitch.length;
+  const aMissingCount = (FORMATIONS[sess.opts.awayForm] || FORMATIONS['4-2-3-1']).length - sess.aOnPitch.length;
+  if (hMissingCount > 0) factors.push(`${home.name} sahaya ${11 - hMissingCount} oyuncuyla çıktı.`);
+  if (aMissingCount > 0) factors.push(`${away.name} sahaya ${11 - aMissingCount} oyuncuyla çıktı.`);
+  if (mData.hCoh.warn) factors.push(`${home.name}: ${mData.hCoh.warn}`);
+  if (mData.aCoh.warn) factors.push(`${away.name}: ${mData.aCoh.warn}`);
+  if (sess.hSubs.length + sess.aSubs.length > 0) factors.push(`Maç içinde toplam ${sess.hSubs.length + sess.aSubs.length} oyuncu değişikliği yapıldı.`);
+  if (!factors.length) factors.push('Seçilen diziliş ve oyun kurulumuna göre dengeli bir maç oynandı.');
+  return factors;
 }
 
 function renderCard(side) {
@@ -678,24 +689,26 @@ function renderCard(side) {
   const off = isHome ? state.homeOff : state.awayOff;
   const on = isHome ? state.homeOn : state.awayOn;
   const bu = isHome ? state.homeBu : state.awayBu;
+  const board = isHome ? state.homeBoard : state.awayBoard;
+  const selSlot = isHome ? state.activeSlotKey.home : state.activeSlotKey.away;
   const venue = $('venueSelect').value;
   const prof = getProfile(team, side, venue);
-  const line = resolveLineup(team, form);
+  const bData = getBoardPlayers(team, form, board);
   const coh = cohesionPenalty(team, off, on);
   const pool = getFilteredTeams();
-  const activeNames = new Set(line.activeXI.map(x => x.player?.name).filter(Boolean));
 
-  const pitchHtml = line.activeXI.map(({ slot, player, replacedFrom }) => {
-    if (!player) return '';
-    const last = player.name.split(' ').slice(-1)[0];
-    const miss = state.missing.has(`${team.id}:${player.name}`);
+  const slotObj = bData.placed.find(x => x.slot.key === selSlot) || bData.placed[0];
+
+  const pitchHtml = bData.placed.map(({ slot, player }) => {
+    const isSel = slotObj && slotObj.slot.key === slot.key;
+    const labelName = player ? player.name.split(' ').slice(-1)[0] : 'Boş';
     return `
-      <button type="button" data-pitch-pname="${player.name.replace(/"/g, '&quot;')}"
-        title="${player.name} (${slot.lbl}) — Eksik işaretlemek için tıkla"
+      <button type="button" data-slot="${slot.key}"
+        title="${slot.lbl} (${slot.key}) — Seçmek için tıkla"
         style="left:${slot.x}%; top:${slot.y}%;"
         class="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center focus:outline-none">
-        <span class="px-1.5 py-0.5 rounded-full text-[9px] font-black shadow ${replacedFrom ? 'bg-amber-400 text-slate-950' : (isHome ? 'bg-emerald-500 text-slate-950' : 'bg-sky-400 text-slate-950')}">${slot.lbl}</span>
-        <span class="mt-0.5 px-1.5 py-0.5 rounded bg-slate-950/90 border ${miss ? 'border-rose-400 text-rose-300 line-through' : 'border-slate-700 text-white'} text-[10px] font-bold whitespace-nowrap max-w-[76px] truncate">${last}</span>
+        <span class="px-1.5 py-0.5 rounded-full text-[9px] font-black shadow ${isSel ? 'bg-amber-400 text-slate-950 ring-2 ring-white' : player ? (isHome ? 'bg-emerald-500 text-slate-950' : 'bg-sky-400 text-slate-950') : 'bg-slate-800 text-slate-300 border border-slate-600'}">${slot.lbl}</span>
+        <span class="mt-0.5 px-1.5 py-0.5 rounded bg-slate-950/90 border ${isSel ? 'border-amber-400 text-amber-300' : 'border-slate-700 text-white'} text-[10px] font-bold whitespace-nowrap max-w-[78px] truncate">${labelName}</span>
       </button>
     `;
   }).join('');
@@ -718,6 +731,22 @@ function renderCard(side) {
 
     <div class="pitch-bg relative w-full h-56 rounded-xl overflow-hidden">
       ${pitchHtml}
+    </div>
+
+    <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-2.5 space-y-2 text-xs">
+      <div class="flex items-center justify-between">
+        <span class="font-bold text-amber-300">Seçili Mevki: ${slotObj ? slotObj.slot.lbl : '-'} (${slotObj?.player ? slotObj.player.name : 'Boş'})</span>
+        ${slotObj?.player ? `<button type="button" id="${side}ClearSlotBtn" class="text-[11px] px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/30 font-bold">Mevkiyi Boşalt</button>` : ''}
+      </div>
+      <div class="flex gap-2">
+        <select id="${side}AssignSel" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white">
+          <option value="">— Bu mevkiye oyuncu ata —</option>
+          ${bData.all.map(p => {
+            const usedSlot = bData.placed.find(x => x.player?.name === p.name)?.slot.lbl;
+            return `<option value="${p.name.replace(/"/g, '&quot;')}" ${slotObj?.player?.name === p.name ? 'selected' : ''}>${p.name} (${p.subPos})${usedSlot ? ` [${usedSlot}'de]` : ''}</option>`;
+          }).join('')}
+        </select>
+      </div>
     </div>
 
     <div class="grid grid-cols-3 gap-1.5 text-[11px]">
@@ -743,38 +772,19 @@ function renderCard(side) {
 
     ${coh.warn ? `<div class="text-[11px] px-3 py-1.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300">${coh.warn}</div>` : ''}
 
-    <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-2.5 space-y-2">
-      <div class="text-xs font-bold text-emerald-300">İdeal 11 (${form})</div>
-      <div class="space-y-1 max-h-60 overflow-y-auto pr-1 text-xs">
-        ${line.activeXI.map(({ slot, player, replacedFrom }) => {
-          if (!player) return '';
-          const miss = state.missing.has(`${team.id}:${player.name}`);
+    <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-2.5 space-y-1.5">
+      <div class="text-xs font-bold text-slate-300">Takım Kadrosu (${bData.all.length} oyuncu)</div>
+      <div class="space-y-1 max-h-44 overflow-y-auto pr-1 text-xs">
+        ${bData.all.map(p => {
+          const onPitchSlot = bData.placed.find(x => x.player?.name === p.name)?.slot.lbl;
           return `
-            <label class="flex items-center justify-between px-2 py-1.5 rounded-lg cursor-pointer border ${miss ? 'bg-rose-500/10 border-rose-500/30 line-through text-rose-300' : 'bg-slate-800/70 border-slate-700/50 text-white'}">
+            <div class="flex items-center justify-between px-2 py-1 rounded-lg bg-slate-950/60 border border-slate-800/80">
               <span class="flex items-center gap-2 min-w-0">
-                <input type="checkbox" ${miss ? 'checked' : ''} data-pname="${player.name.replace(/"/g, '&quot;')}" class="accent-rose-500 shrink-0" />
-                <span class="text-[10px] font-black px-1.5 py-0.5 rounded bg-slate-950 text-emerald-300 shrink-0">${slot.lbl}</span>
-                <span class="font-semibold truncate">${player.name}</span>
+                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 shrink-0">${p.subPos}</span>
+                <span class="truncate font-medium text-slate-200">${p.name}</span>
               </span>
-              <span class="text-[10px] text-amber-300 shrink-0 ml-2">${replacedFrom ? `Yedek (${replacedFrom.split(' ').slice(-1)[0]} yerine)` : `${player.mins10 || 0}dk • KP:${player.keyPass}`}</span>
-            </label>
-          `;
-        }).join('')}
-      </div>
-
-      <div class="text-[11px] font-bold text-slate-400 pt-1">Kadro / Yedekler</div>
-      <div class="space-y-1 max-h-40 overflow-y-auto pr-1 text-xs">
-        ${line.sorted.filter(p => !activeNames.has(p.name)).map(p => {
-          const miss = state.missing.has(`${team.id}:${p.name}`);
-          return `
-            <label class="flex items-center justify-between px-2 py-1 rounded-lg cursor-pointer border ${miss ? 'bg-rose-500/10 border-rose-500/30 line-through text-rose-300' : 'bg-slate-950/60 border-slate-800 text-slate-300'}">
-              <span class="flex items-center gap-2 min-w-0">
-                <input type="checkbox" ${miss ? 'checked' : ''} data-pname="${p.name.replace(/"/g, '&quot;')}" class="accent-rose-500 shrink-0" />
-                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 shrink-0">${p.subPos}</span>
-                <span class="truncate">${p.name}</span>
-              </span>
-              <span class="text-[10px] text-slate-500 shrink-0 ml-2">${p.mins10 || 0}dk • ${p.age}y</span>
-            </label>
+              <span class="text-[10px] shrink-0 ml-2 ${onPitchSlot ? 'text-emerald-400 font-bold' : 'text-slate-500'}">${onPitchSlot ? `Sahada (${onPitchSlot})` : `${p.age}y`}</span>
+            </div>
           `;
         }).join('')}
       </div>
@@ -783,22 +793,43 @@ function renderCard(side) {
 
   $(`${side}TeamSel`).onchange = e => {
     const t = getTeam(e.target.value);
-    if (isHome) { state.homeId = t.id; state.homeForm = t.formation || '4-2-3-1'; }
-    else { state.awayId = t.id; state.awayForm = t.formation || '4-2-3-1'; }
+    if (isHome) { state.homeId = t.id; state.homeBoard = {}; state.activeSlotKey.home = null; }
+    else { state.awayId = t.id; state.awayBoard = {}; state.activeSlotKey.away = null; }
     renderAll();
   };
   $(`${side}FormSel`).onchange = e => {
-    if (isHome) state.homeForm = e.target.value;
-    else state.awayForm = e.target.value;
+    if (isHome) { state.homeForm = e.target.value; state.activeSlotKey.home = null; }
+    else { state.awayForm = e.target.value; state.activeSlotKey.away = null; }
     renderAll();
   };
-  card.querySelectorAll('button[data-pitch-pname]').forEach(btn => {
+  card.querySelectorAll('button[data-slot]').forEach(btn => {
     btn.onclick = () => {
-      const key = `${team.id}:${btn.dataset.pitchPname}`;
-      if (state.missing.has(key)) state.missing.delete(key); else state.missing.add(key);
+      if (isHome) state.activeSlotKey.home = btn.dataset.slot;
+      else state.activeSlotKey.away = btn.dataset.slot;
       renderAll();
     };
   });
+  const assignSel = $(`${side}AssignSel`);
+  if (assignSel && slotObj) {
+    assignSel.onchange = e => {
+      const targetBoard = isHome ? state.homeBoard : state.awayBoard;
+      const chosenName = e.target.value;
+      for (const k of Object.keys(targetBoard)) {
+        if (targetBoard[k] === chosenName) delete targetBoard[k];
+      }
+      if (chosenName) targetBoard[slotObj.slot.key] = chosenName;
+      else delete targetBoard[slotObj.slot.key];
+      renderAll();
+    };
+  }
+  const clearBtn = $(`${side}ClearSlotBtn`);
+  if (clearBtn && slotObj) {
+    clearBtn.onclick = () => {
+      const targetBoard = isHome ? state.homeBoard : state.awayBoard;
+      delete targetBoard[slotObj.slot.key];
+      renderAll();
+    };
+  }
   card.querySelectorAll('button[data-axis]').forEach(btn => {
     btn.onclick = () => {
       const ax = btn.dataset.axis;
@@ -812,13 +843,6 @@ function renderCard(side) {
         if (ax === 'on') state.awayOn = vl;
         if (ax === 'bu') state.awayBu = vl;
       }
-      renderAll();
-    };
-  });
-  card.querySelectorAll('input[data-pname]').forEach(chk => {
-    chk.onchange = e => {
-      const key = `${team.id}:${e.target.dataset.pname}`;
-      if (e.target.checked) state.missing.add(key); else state.missing.delete(key);
       renderAll();
     };
   });
@@ -839,7 +863,12 @@ function renderTabs() {
     b.onclick = () => {
       state.activeComp = b.dataset.cid;
       const list = getFilteredTeams();
-      if (list.length >= 2) { state.homeId = list[0].id; state.awayId = list[1].id; }
+      if (list.length >= 2) {
+        state.homeId = list[0].id;
+        state.awayId = list[1].id;
+        state.homeBoard = {};
+        state.awayBoard = {};
+      }
       renderAll();
     };
   });
@@ -850,6 +879,7 @@ function currentOpts() {
     homeForm: state.homeForm, awayForm: state.awayForm,
     homeOff: state.homeOff, homeOn: state.homeOn, homeBu: state.homeBu,
     awayOff: state.awayOff, awayOn: state.awayOn, awayBu: state.awayBu,
+    homeBoard: state.homeBoard, awayBoard: state.awayBoard,
     venue: $('venueSelect').value,
     context: $('contextSelect').value,
     weather: $('weatherSelect').value,
@@ -886,13 +916,69 @@ function appendEv(ev) {
   $('feed').prepend(d);
 }
 
-function finishMatch(home, away, res) {
-  $('sbScore').textContent = `${res.hScore} - ${res.aScore}`;
+function finishMatch(sess) {
+  $('sbScore').textContent = `${sess.hScore} - ${sess.aScore}`;
   $('sbMin').textContent = 'MS';
-  $('liveActionBar').classList.add('hidden');
-  $('liveStats').innerHTML = `<div class="flex justify-between"><span>xG: <strong>${res.hXg}</strong></span><span>Beklenen Gol</span><span><strong>${res.aXg}</strong></span></div>`;
+  $('liveStats').innerHTML = `<div class="flex justify-between"><span>xG: <strong>${sess.hXg.toFixed(2)}</strong></span><span>Beklenen Gol</span><span><strong>${sess.aXg.toFixed(2)}</strong></span></div>`;
   $('breakdownBox').classList.remove('hidden');
-  $('breakdownList').innerHTML = res.factors.map(f => `<li>${f}</li>`).join('');
+  $('breakdownList').innerHTML = buildFactors(sess).map(f => `<li>${f}</li>`).join('');
+}
+
+function renderSubPromptModal() {
+  const sess = state.live;
+  if (!sess) return;
+  const isHome = state.subTab === 'home';
+  const team = isHome ? sess.home : sess.away;
+  const onPitch = isHome ? sess.hOnPitch : sess.aOnPitch;
+  const bench = isHome ? sess.hBench : sess.aBench;
+  const subsMade = isHome ? sess.hSubs : sess.aSubs;
+
+  $('subPromptTitle').textContent = `${sess.min}' — Oyuncu değiştirmek istiyor musun?`;
+  $('subPromptScore').textContent = `${sess.home.name} ${sess.hScore} - ${sess.aScore} ${sess.away.name}`;
+
+  $('subTabHome').className = `py-2 rounded-xl text-xs font-extrabold border ${isHome ? 'bg-emerald-500/20 border-emerald-400 text-emerald-300' : 'bg-slate-900 border-slate-800 text-slate-400'}`;
+  $('subTabHome').textContent = `${sess.home.name} (Ev)`;
+
+  $('subTabAway').className = `py-2 rounded-xl text-xs font-extrabold border ${!isHome ? 'bg-sky-500/20 border-sky-400 text-sky-300' : 'bg-slate-900 border-slate-800 text-slate-400'}`;
+  $('subTabAway').textContent = `${sess.away.name} (Dep)`;
+
+  $('subQuotaText').textContent = `${subsMade.length} / 5 Değişiklik`;
+  $('subOutSelect').innerHTML = onPitch.map(p => `<option value="${p.name.replace(/"/g, '&quot;')}">Çıkan: ${p.name} (${p.subPos})</option>`).join('');
+  $('subInSelect').innerHTML = bench.length
+    ? bench.map(p => `<option value="${p.name.replace(/"/g, '&quot;')}">Giren: ${p.name} (${p.subPos})</option>`).join('')
+    : `<option value="">Yedek oyuncu yok</option>`;
+
+  $('subPromptLog').innerHTML = subsMade.map(s => `<div>• ${s.min}' — ${s.inName} ➔ ${s.outName} (${team.code})</div>`).join('');
+}
+
+function startLiveLoop() {
+  if (state.timer) clearInterval(state.timer);
+  const sess = state.live;
+  if (!sess) return;
+  const ms = sess.opts.speed === '1' ? 120 : 35;
+
+  state.timer = setInterval(() => {
+    const beforeLen = sess.events.length;
+    stepSimMinute(sess);
+    for (let i = beforeLen; i < sess.events.length; i++) appendEv(sess.events[i]);
+
+    $('sbScore').textContent = `${sess.hScore} - ${sess.aScore}`;
+    $('sbMin').textContent = `${sess.min}'`;
+
+    if (PROMPT_MINUTES.has(sess.min) && !sess.promptedMins.has(sess.min) && sess.min < 90) {
+      sess.promptedMins.add(sess.min);
+      clearInterval(state.timer);
+      state.subTab = 'home';
+      renderSubPromptModal();
+      $('subPromptModal').classList.remove('hidden');
+      return;
+    }
+
+    if (sess.min >= 90) {
+      clearInterval(state.timer);
+      finishMatch(sess);
+    }
+  }, ms);
 }
 
 $('playBtn').onclick = () => {
@@ -900,7 +986,9 @@ $('playBtn').onclick = () => {
   const home = getTeam(state.homeId);
   const away = getTeam(state.awayId);
   const opts = currentOpts();
-  const res = simulateMatch(home, away, opts);
+  const sess = createSimSession(home, away, opts);
+  state.live = sess;
+
   $('liveSection').classList.remove('hidden');
   $('breakdownBox').classList.add('hidden');
   $('sbHomeName').textContent = home.name;
@@ -908,46 +996,52 @@ $('playBtn').onclick = () => {
   $('feed').innerHTML = '';
 
   if (opts.speed === 'instant') {
-    res.events.slice().reverse().forEach(appendEv);
-    finishMatch(home, away, res);
+    while (sess.min < 90) stepSimMinute(sess);
+    sess.events.slice().reverse().forEach(appendEv);
+    finishMatch(sess);
     return;
   }
 
-  $('liveActionBar').classList.remove('hidden');
-  let m = 0, hs = 0, as = 0;
-  const ms = opts.speed === '1' ? 120 : 35;
-  state.timer = setInterval(() => {
-    m++;
-    res.events.filter(e => e.min === m).forEach(ev => {
-      if (ev.goal) { if (ev.text.endsWith(`(${home.name})`)) hs++; else as++; }
-      appendEv(ev);
-    });
-    $('sbScore').textContent = `${hs} - ${as}`;
-    $('sbMin').textContent = `${m}'`;
-    if ($('autoPauseCheck').checked && (m === 45 || m === 68)) {
-      clearInterval(state.timer);
-      openIntModal(m, home, away, hs, as);
-      return;
-    }
-    if (m >= 90) {
-      clearInterval(state.timer);
-      finishMatch(home, away, res);
-    }
-  }, ms);
+  $('sbScore').textContent = '0 - 0';
+  $('sbMin').textContent = "0'";
+  startLiveLoop();
 };
 
-function openIntModal(min, home, away, hs, as) {
-  $('intTitle').textContent = `Müdahale — ${min}'`;
-  $('intScoreSub').textContent = `${home.name} ${hs} - ${as} ${away.name}`;
-  $('intModal').classList.remove('hidden');
-  $('resumeMatchBtn').onclick = () => {
-    $('intModal').classList.add('hidden');
-    const updated = simulateMatch(home, away, currentOpts());
-    $('feed').innerHTML = '';
-    updated.events.slice().reverse().forEach(appendEv);
-    finishMatch(home, away, updated);
-  };
-}
+$('subTabHome').onclick = () => { state.subTab = 'home'; renderSubPromptModal(); };
+$('subTabAway').onclick = () => { state.subTab = 'away'; renderSubPromptModal(); };
+
+$('btnConfirmSub').onclick = () => {
+  const sess = state.live;
+  if (!sess) return;
+  const isHome = state.subTab === 'home';
+  const onPitch = isHome ? sess.hOnPitch : sess.aOnPitch;
+  const bench = isHome ? sess.hBench : sess.aBench;
+  const subsMade = isHome ? sess.hSubs : sess.aSubs;
+  const team = isHome ? sess.home : sess.away;
+
+  if (subsMade.length >= 5) return;
+  const outName = $('subOutSelect').value;
+  const inName = $('subInSelect').value;
+  const outIdx = onPitch.findIndex(p => p.name === outName);
+  const inIdx = bench.findIndex(p => p.name === inName);
+  if (outIdx === -1 || inIdx === -1) return;
+
+  const outP = onPitch[outIdx];
+  const inP = bench[inIdx];
+  onPitch[outIdx] = inP;
+  bench.splice(inIdx, 1);
+  subsMade.push({ min: sess.min, outName: outP.name, inName: inP.name });
+
+  const ev = { min: sess.min, goal: false, text: `🔄 ${sess.min}' Değişiklik (${team.name}): ${inP.name} oyunda, ${outP.name} kenarda` };
+  sess.events.push(ev);
+  appendEv(ev);
+  renderSubPromptModal();
+};
+
+$('btnContinueWithoutSub').onclick = () => {
+  $('subPromptModal').classList.add('hidden');
+  startLiveLoop();
+};
 
 $('mcBtn').onclick = () => {
   const home = getTeam(state.homeId);
@@ -956,9 +1050,10 @@ $('mcBtn').onclick = () => {
   let hw = 0, dr = 0, aw = 0;
   const scores = {};
   for (let i = 0; i < 1000; i++) {
-    const r = simulateMatch(home, away, opts);
-    if (r.hScore > r.aScore) hw++; else if (r.hScore < r.aScore) aw++; else dr++;
-    const k = `${r.hScore}-${r.aScore}`;
+    const s = createSimSession(home, away, opts);
+    while (s.min < 90) stepSimMinute(s);
+    if (s.hScore > s.aScore) hw++; else if (s.hScore < s.aScore) aw++; else dr++;
+    const k = `${s.hScore}-${s.aScore}`;
     scores[k] = (scores[k] || 0) + 1;
   }
   $('mcSection').classList.remove('hidden');
@@ -972,9 +1067,15 @@ $('mcBtn').onclick = () => {
 };
 
 $('swapTeamsBtn').onclick = () => {
-  const oldH = state.homeId;
+  const oldId = state.homeId;
+  const oldBoard = state.homeBoard;
+  const oldForm = state.homeForm;
   state.homeId = state.awayId;
-  state.awayId = oldH;
+  state.homeBoard = state.awayBoard;
+  state.homeForm = state.awayForm;
+  state.awayId = oldId;
+  state.awayBoard = oldBoard;
+  state.awayForm = oldForm;
   renderAll();
 };
 
@@ -988,28 +1089,13 @@ $('applyJsonBtn').onclick = () => { state.data = JSON.parse($('jsonArea').value)
 $('resetLocalBtn').onclick = () => location.reload();
 
 (async function boot() {
-  try {
-    const res = await fetch('data/teams.json?v=' + Date.now());
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const raw = await res.json();
-    const teamsArr = Array.isArray(raw) ? raw : (raw.teams || []);
-    if (teamsArr.length > 0) {
-      state.data = {
-        leagues: (raw.leagues && raw.leagues.length) ? raw.leagues : DEFAULT_LEAGUES,
-        teams: teamsArr
-      };
-    } else {
-      showBanner('data/teams.json içinde takım bulunamadı; yedek örnek kadrolar gösteriliyor.');
-    }
-  } catch (err) {
-    showBanner(`Veri dosyası okunamadı (${err.message}); yedek kadrolarla açıldı.`);
-  }
-
-  const list = getFilteredTeams();
-  const bjk = list.find(t => t.name.toLowerCase().includes('beşiktaş') || t.name.toLowerCase().includes('besiktas')) || list[0] || state.data.teams[0];
-  const gs = list.find(t => t.name.toLowerCase().includes('galatasaray')) || list[1] || state.data.teams[1] || bjk;
-  state.homeId = bjk.id;
-  state.awayId = gs.id;
+  const res = await fetch('data/teams.json?v=' + Date.now());
+  const raw = await res.json();
+  state.data = Array.isArray(raw) ? { leagues: DEFAULT_LEAGUES, teams: raw } : { leagues: raw.leagues || DEFAULT_LEAGUES, teams: raw.teams || [] };
+  const bjk = state.data.teams.find(t => t.name.toLowerCase().includes('beşiktaş') || t.name.toLowerCase().includes('besiktas')) || state.data.teams[0];
+  const gs = state.data.teams.find(t => t.name.toLowerCase().includes('galatasaray')) || state.data.teams[1];
+  state.homeId = bjk?.id;
+  state.awayId = gs?.id;
   renderAll();
 })();
 </script>
