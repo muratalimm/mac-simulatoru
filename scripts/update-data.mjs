@@ -1,7 +1,7 @@
 /**
- * Hibrit Veri, Oyuncu Rol/Kaleci Metrikleri & Ic/Dis Saha Motoru (v11)
- * - 10 Avrupa Ligi mac verileri: football-data.co.uk acik CSV (Ic Saha + Deplasman profilleri)
- * - Kadro, alt-mevki, boy, sezon istatistikleri: ESPN Acik JSON + football-data.org v4 API
+ * Hibrit Veri, Lig Puan Siralamasi, Oyuncu Sure & Rol Metrikleri Motoru (v12)
+ * - 10 Avrupa Ligi mac verileri: football-data.co.uk acik CSV (Puan siralamasi + Ic/Dis saha profilleri)
+ * - Kadro, alt-mevki, son maclarda alinan sure (mins10, starts10): ESPN Acik JSON + football-data.org v4 API
  */
 
 import fs from 'node:fs';
@@ -503,10 +503,12 @@ function buildVenueProfiles(records) {
     ? computeProfileFromRecords(awayRecs, -0.4)
     : { ...overall, xg: Number((overall.xg * 0.88).toFixed(2)), xga: Number((overall.xga * 1.12).toFixed(2)), ppda: Number(clamp(overall.ppda + 1.1, 7.6, 16.6).toFixed(1)), possession: Math.max(35, overall.possession - 3) };
 
-  const seasonPpg = records.reduce((s, x) => s + x.pts, 0) / records.length;
+  const seasonPts = records.reduce((s, x) => s + x.pts, 0);
+  const seasonPpg = seasonPts / records.length;
   const seasonGd = records.reduce((s, x) => s + (x.gfRaw - x.gaRaw), 0);
+  const seasonGf = records.reduce((s, x) => s + x.gfRaw, 0);
 
-  return { overall, homeProfile, awayProfile, seasonPpg, seasonGd };
+  return { overall, homeProfile, awayProfile, seasonPts, seasonPpg, seasonGd, seasonGf };
 }
 
 function assignTacticsToProfileList(items, getter) {
@@ -545,10 +547,17 @@ function assignAllLeagueProfilesTactics(leagueEntries) {
   assignTacticsToProfileList(leagueEntries, x => x.bundle.homeProfile);
   assignTacticsToProfileList(leagueEntries, x => x.bundle.awayProfile);
 
-  const byStanding = [...leagueEntries].sort((a, b) => (b.bundle.seasonPpg - a.bundle.seasonPpg) || (b.bundle.seasonGd - a.bundle.seasonGd));
+  // Lig puan tablosu siralamasi (Puan -> Averaj -> Atilan Gol)
+  const byStanding = [...leagueEntries].sort((a, b) =>
+    (b.bundle.seasonPts - a.bundle.seasonPts) ||
+    (b.bundle.seasonGd - a.bundle.seasonGd) ||
+    (b.bundle.seasonGf - a.bundle.seasonGf)
+  );
   const standingRank = new Map(byStanding.map((x, idx) => [x.teamName, idx]));
   for (const item of leagueEntries) {
     item.standingIdx = standingRank.get(item.teamName) ?? 99;
+    item.leagueRank = (standingRank.get(item.teamName) ?? 98) + 1;
+    item.leaguePoints = item.bundle.seasonPts;
   }
 }
 
@@ -628,7 +637,7 @@ function buildRoleAttributes(subPos, heightCm = 181, stats = {}, seedName = '') 
 
 function mapFdSquad(squad) {
   let fwRank = 0, mfRank = 0, dfRank = 0, gkRank = 0;
-  return squad.map((p) => {
+  return squad.map((p, idx) => {
     let age = 25;
     if (p.dateOfBirth) {
       const dob = new Date(p.dateOfBirth);
@@ -638,9 +647,12 @@ function mapFdSquad(squad) {
     const raw = (p.position || '').toLowerCase();
     const roughIdx = raw.includes('goal') ? gkRank++ : raw.includes('def') || raw.includes('back') ? dfRank++ : raw.includes('off') || raw.includes('forw') || raw.includes('wing') ? fwRank++ : mfRank++;
     const { pos, subPos } = mapDetailedSubPos(p.position, roughIdx);
-    const attrs = buildRoleAttributes(subPos, 181, { mins10: 500 }, p.name);
+    const estMins = Math.max(120, 820 - idx * 28);
+    const attrs = buildRoleAttributes(subPos, 181, { mins10: estMins }, p.name);
     return {
       name: p.name, pos, subPos, age, heightCm: 181,
+      starts10: Math.max(1, Math.min(10, Math.round(estMins / 85))),
+      mins10: estMins,
       penRate: pos === 'FW' ? 0.81 : pos === 'GK' ? 0.24 : 0.74,
       ...attrs
     };
@@ -726,9 +738,10 @@ async function fetchEspnUefaCupTeams(cup) {
   };
   collect(stJson);
   const byId = new Map();
-  for (const e of entries) {
+  entries.forEach((e, idx) => {
     const t = e.team;
-    if (!t || !t.id) continue;
+    if (!t || !t.id) return;
+    const rankStat = (e.stats || []).find(s => s.name === 'rank')?.value;
     byId.set(String(t.id), {
       id: String(t.id),
       displayName: t.displayName || t.name || '',
@@ -738,9 +751,10 @@ async function fetchEspnUefaCupTeams(cup) {
       color: t.color || null,
       alternateColor: t.alternateColor || null,
       cupSlug: cup.espnSlug,
-      cupCode: cup.code
+      cupCode: cup.code,
+      cupRank: Number.isFinite(Number(rankStat)) ? Number(rankStat) : (idx + 1)
     });
-  }
+  });
   return [...byId.values()];
 }
 
@@ -750,6 +764,24 @@ function parseHeightCm(ath) {
   const mCm = String(ath.displayHeight || '').match(/(\d{3})\s*cm/i);
   if (mCm) return Number(mCm[1]);
   return 181;
+}
+
+function extractEspnStats(ath) {
+  let appearances = 0, starts = 0, goals = 0, assists = 0, minutes = 0;
+  const cats = ath?.statistics?.splits?.categories || ath?.statistics?.categories || [];
+  for (const cat of cats) {
+    for (const st of (cat.stats || [])) {
+      const n = (st.name || '').toLowerCase();
+      const v = Number(st.value);
+      if (!Number.isFinite(v)) continue;
+      if (n === 'appearances') appearances = Math.max(appearances, v);
+      else if (n === 'starts' || n === 'gamesstarted') starts = Math.max(starts, v);
+      else if (n === 'totalgoals' || n === 'goals') goals = Math.max(goals, v);
+      else if (n === 'goalassists' || n === 'assists') assists = Math.max(assists, v);
+      else if (n === 'minutesplayed' || n === 'minutes') minutes = Math.max(minutes, v);
+    }
+  }
+  return { appearances, starts, goals, assists, minutes };
 }
 
 async function fetchEspnRoster(espnSlug, teamId) {
@@ -784,10 +816,17 @@ async function fetchEspnRoster(espnSlug, teamId) {
     }
     age = clamp(age || 25, 16, 44);
     const heightCm = parseHeightCm(ath);
-    const attrs = buildRoleAttributes(subPos, heightCm, { mins10: 500 }, name);
+    const st = extractEspnStats(ath);
+    const mins10 = st.minutes > 0
+      ? Math.min(900, st.minutes)
+      : Math.min(900, st.starts * 78 + Math.max(0, st.appearances - st.starts) * 24);
+    const starts10 = Math.min(10, st.starts);
+    const attrs = buildRoleAttributes(subPos, heightCm, { goals: st.goals, assists: st.assists, mins10 }, name);
 
     players.push({
       name, pos, subPos, age, heightCm,
+      starts10,
+      mins10,
       penRate: pos === 'FW' ? 0.81 : pos === 'GK' ? 0.24 : 0.74,
       ...attrs
     });
@@ -836,7 +875,6 @@ async function main() {
   }
 
   const finalTeams = [];
-  const addedKeys = new Set();
   const rosterTasks = [];
 
   for (const league of LEAGUES) {
@@ -858,7 +896,7 @@ async function main() {
     const usedFd = new Set();
     const usedEspn = new Set();
 
-    for (const { teamName, bundle } of leagueEntries) {
+    for (const { teamName, bundle, leagueRank, leaguePoints } of leagueEntries) {
       const csvCk = canonicalKey(teamName);
       const fdMatch = findBestCandidate(teamName, fdLeaguePool, x => [x.shortName, x.name], usedFd);
       if (fdMatch) usedFd.add(fdMatch.id);
@@ -871,11 +909,14 @@ async function main() {
       const prev = existingByKey.get(`${league.id}:${ck}`) || existingByKey.get(`${league.id}:${csvCk}`);
 
       let uefaCup = null;
+      let cupRank = null;
       if (findBestCandidate(displayName, fdData.uclTeams, x => [x.shortName, x.name])) uefaCup = 'UCL';
-      else if (espnMatch && espnUefaById.has(espnMatch.id)) uefaCup = espnUefaById.get(espnMatch.id).cupCode;
-      else {
+      else if (espnMatch && espnUefaById.has(espnMatch.id)) {
+        uefaCup = espnUefaById.get(espnMatch.id).cupCode;
+        cupRank = espnUefaById.get(espnMatch.id).cupRank;
+      } else {
         const um = findBestCandidate(displayName, espnUefaAll, x => [x.shortDisplayName, x.displayName, x.name]);
-        if (um) uefaCup = um.cupCode;
+        if (um) { uefaCup = um.cupCode; cupRank = um.cupRank; }
       }
 
       const palette = CLUB_PALETTES[ck] || CLUB_PALETTES[csvCk];
@@ -885,7 +926,10 @@ async function main() {
         code: (fdMatch?.tla || espnMatch?.abbreviation || displayName.replace(/[^A-Za-z]/g, '').slice(0, 3) || 'CLB').slice(0, 3).toUpperCase(),
         name: displayName,
         leagueId: league.id,
+        leagueRank,
+        leaguePoints,
         uefaCup,
+        cupRank,
         leagueCoeff: league.coeff,
         clubCoeff: league.coeff,
         colors: palette ? [palette[0], palette[1]] : [formatHex(espnMatch?.color, fallbackCol[0]), formatHex(espnMatch?.alternateColor, fallbackCol[1])],
@@ -899,7 +943,6 @@ async function main() {
       };
 
       finalTeams.push(teamObj);
-      addedKeys.add(ck);
       if (espnMatch) rosterTasks.push({ teamObj, slug: league.espnSlug, espnId: espnMatch.id });
     }
   }
@@ -914,29 +957,30 @@ async function main() {
     delete t._slug;
     if (!Array.isArray(t.players) || t.players.length === 0) {
       t.players = [
-        { name: `${t.name} Kaleci`, pos: 'GK', subPos: 'GK', age: 28 },
-        { name: `${t.name} Stoper 1`, pos: 'DF', subPos: 'CB', age: 27 },
-        { name: `${t.name} Stoper 2`, pos: 'DF', subPos: 'CB', age: 26 },
-        { name: `${t.name} Sol Bek`, pos: 'DF', subPos: 'LB', age: 25 },
-        { name: `${t.name} Sağ Bek`, pos: 'DF', subPos: 'RB', age: 26 },
-        { name: `${t.name} Ön Libero`, pos: 'MF', subPos: 'CDM', age: 27 },
-        { name: `${t.name} Merkez OS`, pos: 'MF', subPos: 'CM', age: 26 },
-        { name: `${t.name} On Numara`, pos: 'MF', subPos: 'CAM', age: 27 },
-        { name: `${t.name} Sol Kanat`, pos: 'FW', subPos: 'LW', age: 25 },
-        { name: `${t.name} Sağ Kanat`, pos: 'FW', subPos: 'RW', age: 25 },
-        { name: `${t.name} Santrfor`, pos: 'FW', subPos: 'ST', age: 27 }
+        { name: `${t.name} Kaleci`, pos: 'GK', subPos: 'GK', age: 28, starts10: 9, mins10: 810 },
+        { name: `${t.name} Stoper 1`, pos: 'DF', subPos: 'CB', age: 27, starts10: 9, mins10: 800 },
+        { name: `${t.name} Stoper 2`, pos: 'DF', subPos: 'CB', age: 26, starts10: 8, mins10: 740 },
+        { name: `${t.name} Sol Bek`, pos: 'DF', subPos: 'LB', age: 25, starts10: 8, mins10: 720 },
+        { name: `${t.name} Sağ Bek`, pos: 'DF', subPos: 'RB', age: 26, starts10: 8, mins10: 720 },
+        { name: `${t.name} Ön Libero`, pos: 'MF', subPos: 'CDM', age: 27, starts10: 8, mins10: 710 },
+        { name: `${t.name} Merkez OS`, pos: 'MF', subPos: 'CM', age: 26, starts10: 8, mins10: 700 },
+        { name: `${t.name} On Numara`, pos: 'MF', subPos: 'CAM', age: 27, starts10: 8, mins10: 690 },
+        { name: `${t.name} Sol Kanat`, pos: 'FW', subPos: 'LW', age: 25, starts10: 8, mins10: 680 },
+        { name: `${t.name} Sağ Kanat`, pos: 'FW', subPos: 'RW', age: 25, starts10: 8, mins10: 680 },
+        { name: `${t.name} Santrfor`, pos: 'FW', subPos: 'ST', age: 27, starts10: 9, mins10: 780 }
       ];
     }
   }
 
-  finalTeams.sort((a, b) => a.name.localeCompare(b.name, 'tr'));
+  // Varsayilan siralama: Lig sirasi -> Puan -> Alfabetik
+  finalTeams.sort((a, b) => (a.leagueRank ?? 99) - (b.leagueRank ?? 99) || (b.leaguePoints ?? 0) - (a.leaguePoints ?? 0) || a.name.localeCompare(b.name, 'tr'));
   fs.mkdirSync(path.dirname(DATA_PATH), { recursive: true });
   fs.writeFileSync(DATA_PATH, JSON.stringify({
     updatedAt: new Date().toISOString(),
     leagues: LEAGUES,
     teams: finalTeams
   }, null, 2), 'utf-8');
-  console.log(`[DONE] ${finalTeams.length} takim yazildi.`);
+  console.log(`[DONE] ${finalTeams.length} takim lig sirasiyla yazildi.`);
 }
 
 main().catch(err => {
