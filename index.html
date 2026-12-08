@@ -8,12 +8,15 @@
   <style>
     body { background: #0b1120; color: #e2e8f0; font-family: Inter, system-ui, sans-serif; }
     .glass { background: rgba(15, 23, 42, 0.9); border: 1px solid rgba(148, 163, 184, 0.15); }
-    .pitch-bg {
+    /* Dikey yarı saha / tam saha oranlı: takım kısa kenara (alt kale çizgisine) paralel dizilir */
+    .pitch-vertical {
+      aspect-ratio: 68 / 92;
+      max-height: 410px;
+      margin-left: auto;
+      margin-right: auto;
       background:
-        radial-gradient(circle at 50% 50%, rgba(255,255,255,0.14) 0, rgba(255,255,255,0.14) 36px, transparent 37px),
-        linear-gradient(to bottom, transparent 49.6%, rgba(255,255,255,0.22) 49.6%, rgba(255,255,255,0.22) 50.4%, transparent 50.4%),
-        repeating-linear-gradient(to bottom, #14532d 0px, #14532d 28px, #166534 28px, #166534 56px);
-      border: 2px solid rgba(255,255,255,0.25);
+        repeating-linear-gradient(to bottom, #14532d 0%, #14532d 10%, #166534 10%, #166534 20%);
+      border: 2px solid rgba(255,255,255,0.32);
     }
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-thumb { background: #334155; border-radius: 999px; }
@@ -174,6 +177,27 @@
     </section>
   </main>
 
+  <!-- Taktik Tahtası Mevki Oyuncu Seçim Popup Modalı -->
+  <div id="slotPickerModal" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-3">
+    <div class="glass rounded-2xl max-w-md w-full p-4 space-y-3 border border-emerald-400/40 max-h-[85vh] flex flex-col">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
+        <div>
+          <h3 id="pickerTitle" class="font-black text-sm text-white">Mevki Seçimi</h3>
+          <p id="pickerSub" class="text-[11px] text-slate-400">Mevkiye en uyumlu oyuncular en üstte sıralanır</p>
+        </div>
+        <button id="btnClosePicker" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300">✕</button>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <input id="pickerSearch" type="text" placeholder="Oyuncu adı veya mevki ara..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-400" />
+        <button id="btnClearSlotModal" class="hidden shrink-0 px-3 py-2 rounded-xl bg-rose-500/20 border border-rose-500/40 text-rose-300 text-xs font-bold">Mevkiyi Boşalt</button>
+      </div>
+
+      <div id="pickerList" class="space-y-1.5 overflow-y-auto pr-1 text-xs flex-1"></div>
+    </div>
+  </div>
+
+  <!-- Canlı Maç 15/30/45/60/75/85 Oyuncu Değişikliği Sorusu Modalı -->
   <div id="subPromptModal" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-3">
     <div class="glass rounded-2xl max-w-xl w-full p-4 space-y-3 border border-amber-400/50">
       <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
@@ -206,6 +230,7 @@
     </div>
   </div>
 
+  <!-- Kadro / JSON Modalı -->
   <div id="editorModal" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
     <div class="glass rounded-2xl max-w-2xl w-full p-4 space-y-3 border border-slate-700">
       <div class="flex items-center justify-between">
@@ -234,162 +259,164 @@ const DEFAULT_LEAGUES = [
   { id: 'GR', name: 'Super League',   country: 'Yunanistan', coeff: 0.79 }
 ];
 
+// Dikey sahada takım kısa kenara (alt kale çizgisine) paralel dizilir:
+// y: 90 (Kaleci - alt kısa kenar) -> y: 12 (Santrfor - üst rakip kale)
 const FORMATIONS = {
   '4-2-3-1': [
-    { key: 'GK',  lbl: 'KL',  pos: 'GK', x: 50, y: 89 },
-    { key: 'LB',  lbl: 'SLB', pos: 'DF', x: 16, y: 71 },
-    { key: 'CB1', lbl: 'STP', pos: 'DF', x: 38, y: 74 },
-    { key: 'CB2', lbl: 'STP', pos: 'DF', x: 62, y: 74 },
-    { key: 'RB',  lbl: 'SĞB', pos: 'DF', x: 84, y: 71 },
-    { key: 'DM1', lbl: 'ÖL',  pos: 'MF', x: 36, y: 54 },
-    { key: 'DM2', lbl: 'ÖL',  pos: 'MF', x: 64, y: 54 },
-    { key: 'LW',  lbl: 'SLK', pos: 'FW', x: 18, y: 34 },
-    { key: 'CAM', lbl: 'OOS', pos: 'MF', x: 50, y: 36 },
-    { key: 'RW',  lbl: 'SĞK', pos: 'FW', x: 82, y: 34 },
-    { key: 'ST',  lbl: 'ST',  pos: 'FW', x: 50, y: 15 }
+    { key: 'GK',  lbl: 'KL',  full: 'Kaleci',            pos: 'GK', pref: ['GK'], x: 50, y: 91 },
+    { key: 'LB',  lbl: 'SLB', full: 'Sol Bek',           pos: 'DF', pref: ['LB', 'LWB', 'CB'], x: 16, y: 74 },
+    { key: 'CB1', lbl: 'STP', full: 'Sol Stoper',        pos: 'DF', pref: ['CB', 'CDM', 'LB'], x: 38, y: 77 },
+    { key: 'CB2', lbl: 'STP', full: 'Sağ Stoper',        pos: 'DF', pref: ['CB', 'CDM', 'RB'], x: 62, y: 77 },
+    { key: 'RB',  lbl: 'SĞB', full: 'Sağ Bek',           pos: 'DF', pref: ['RB', 'RWB', 'CB'], x: 84, y: 74 },
+    { key: 'DM1', lbl: 'ÖL',  full: 'Sol Ön Libero',     pos: 'MF', pref: ['CDM', 'CM', 'CB'], x: 36, y: 56 },
+    { key: 'DM2', lbl: 'ÖL',  full: 'Sağ Ön Libero',     pos: 'MF', pref: ['CDM', 'CM', 'CB'], x: 64, y: 56 },
+    { key: 'LW',  lbl: 'SLK', full: 'Sol Kanat',         pos: 'FW', pref: ['LW', 'CAM', 'LWB', 'CM'], x: 17, y: 36 },
+    { key: 'CAM', lbl: 'OOS', full: 'On Numara',         pos: 'MF', pref: ['CAM', 'CM', 'LW', 'RW', 'ST'], x: 50, y: 38 },
+    { key: 'RW',  lbl: 'SĞK', full: 'Sağ Kanat',         pos: 'FW', pref: ['RW', 'CAM', 'RWB', 'CM'], x: 83, y: 36 },
+    { key: 'ST',  lbl: 'ST',  full: 'Santrfor',          pos: 'FW', pref: ['ST', 'LW', 'RW', 'CAM'], x: 50, y: 14 }
   ],
   '4-3-3': [
-    { key: 'GK',  lbl: 'KL',  pos: 'GK', x: 50, y: 89 },
-    { key: 'LB',  lbl: 'SLB', pos: 'DF', x: 16, y: 71 },
-    { key: 'CB1', lbl: 'STP', pos: 'DF', x: 38, y: 74 },
-    { key: 'CB2', lbl: 'STP', pos: 'DF', x: 62, y: 74 },
-    { key: 'RB',  lbl: 'SĞB', pos: 'DF', x: 84, y: 71 },
-    { key: 'DM',  lbl: 'ÖL',  pos: 'MF', x: 50, y: 56 },
-    { key: 'CM1', lbl: 'MO',  pos: 'MF', x: 30, y: 43 },
-    { key: 'CM2', lbl: 'MO',  pos: 'MF', x: 70, y: 43 },
-    { key: 'LW',  lbl: 'SLK', pos: 'FW', x: 18, y: 22 },
-    { key: 'ST',  lbl: 'ST',  pos: 'FW', x: 50, y: 14 },
-    { key: 'RW',  lbl: 'SĞK', pos: 'FW', x: 82, y: 22 }
+    { key: 'GK',  lbl: 'KL',  full: 'Kaleci',            pos: 'GK', pref: ['GK'], x: 50, y: 91 },
+    { key: 'LB',  lbl: 'SLB', full: 'Sol Bek',           pos: 'DF', pref: ['LB', 'LWB', 'CB'], x: 16, y: 74 },
+    { key: 'CB1', lbl: 'STP', full: 'Sol Stoper',        pos: 'DF', pref: ['CB', 'CDM'], x: 38, y: 77 },
+    { key: 'CB2', lbl: 'STP', full: 'Sağ Stoper',        pos: 'DF', pref: ['CB', 'CDM'], x: 62, y: 77 },
+    { key: 'RB',  lbl: 'SĞB', full: 'Sağ Bek',           pos: 'DF', pref: ['RB', 'RWB', 'CB'], x: 84, y: 74 },
+    { key: 'DM',  lbl: 'ÖL',  full: 'Ön Libero',         pos: 'MF', pref: ['CDM', 'CM', 'CB'], x: 50, y: 58 },
+    { key: 'CM1', lbl: 'MO',  full: 'Sol Merkez OS',     pos: 'MF', pref: ['CM', 'CAM', 'CDM'], x: 28, y: 45 },
+    { key: 'CM2', lbl: 'MO',  full: 'Sağ Merkez OS',     pos: 'MF', pref: ['CM', 'CAM', 'CDM'], x: 72, y: 45 },
+    { key: 'LW',  lbl: 'SLK', full: 'Sol Açık',          pos: 'FW', pref: ['LW', 'CAM', 'ST'], x: 18, y: 22 },
+    { key: 'ST',  lbl: 'ST',  full: 'Santrfor',          pos: 'FW', pref: ['ST', 'LW', 'RW'], x: 50, y: 14 },
+    { key: 'RW',  lbl: 'SĞK', full: 'Sağ Açık',          pos: 'FW', pref: ['RW', 'CAM', 'ST'], x: 82, y: 22 }
   ],
   '4-4-2': [
-    { key: 'GK',  lbl: 'KL',  pos: 'GK', x: 50, y: 89 },
-    { key: 'LB',  lbl: 'SLB', pos: 'DF', x: 16, y: 71 },
-    { key: 'CB1', lbl: 'STP', pos: 'DF', x: 38, y: 74 },
-    { key: 'CB2', lbl: 'STP', pos: 'DF', x: 62, y: 74 },
-    { key: 'RB',  lbl: 'SĞB', pos: 'DF', x: 84, y: 71 },
-    { key: 'LW',  lbl: 'SLK', pos: 'FW', x: 16, y: 44 },
-    { key: 'CM1', lbl: 'MO',  pos: 'MF', x: 38, y: 47 },
-    { key: 'CM2', lbl: 'MO',  pos: 'MF', x: 62, y: 47 },
-    { key: 'RW',  lbl: 'SĞK', pos: 'FW', x: 84, y: 44 },
-    { key: 'ST1', lbl: 'ST',  pos: 'FW', x: 36, y: 16 },
-    { key: 'ST2', lbl: 'ST',  pos: 'FW', x: 64, y: 16 }
+    { key: 'GK',  lbl: 'KL',  full: 'Kaleci',            pos: 'GK', pref: ['GK'], x: 50, y: 91 },
+    { key: 'LB',  lbl: 'SLB', full: 'Sol Bek',           pos: 'DF', pref: ['LB', 'LWB', 'CB'], x: 16, y: 74 },
+    { key: 'CB1', lbl: 'STP', full: 'Sol Stoper',        pos: 'DF', pref: ['CB', 'CDM'], x: 38, y: 77 },
+    { key: 'CB2', lbl: 'STP', full: 'Sağ Stoper',        pos: 'DF', pref: ['CB', 'CDM'], x: 62, y: 77 },
+    { key: 'RB',  lbl: 'SĞB', full: 'Sağ Bek',           pos: 'DF', pref: ['RB', 'RWB', 'CB'], x: 84, y: 74 },
+    { key: 'LW',  lbl: 'SLK', full: 'Sol Orta Saha',     pos: 'FW', pref: ['LW', 'CM', 'LWB', 'LB'], x: 16, y: 46 },
+    { key: 'CM1', lbl: 'MO',  full: 'Sol Merkez OS',     pos: 'MF', pref: ['CM', 'CDM', 'CAM'], x: 38, y: 49 },
+    { key: 'CM2', lbl: 'MO',  full: 'Sağ Merkez OS',     pos: 'MF', pref: ['CM', 'CDM', 'CAM'], x: 62, y: 49 },
+    { key: 'RW',  lbl: 'SĞK', full: 'Sağ Orta Saha',     pos: 'FW', pref: ['RW', 'CM', 'RWB', 'RB'], x: 84, y: 46 },
+    { key: 'ST1', lbl: 'ST',  full: 'Sol Santrfor',      pos: 'FW', pref: ['ST', 'CAM', 'LW'], x: 35, y: 16 },
+    { key: 'ST2', lbl: 'ST',  full: 'Sağ Santrfor',      pos: 'FW', pref: ['ST', 'CAM', 'RW'], x: 65, y: 16 }
   ],
   '3-5-2': [
-    { key: 'GK',  lbl: 'KL',  pos: 'GK', x: 50, y: 89 },
-    { key: 'CB1', lbl: 'STP', pos: 'DF', x: 25, y: 74 },
-    { key: 'CB2', lbl: 'STP', pos: 'DF', x: 50, y: 76 },
-    { key: 'CB3', lbl: 'STP', pos: 'DF', x: 75, y: 74 },
-    { key: 'LWB', lbl: 'SLK', pos: 'DF', x: 12, y: 50 },
-    { key: 'DM',  lbl: 'ÖL',  pos: 'MF', x: 42, y: 55 },
-    { key: 'CM1', lbl: 'MO',  pos: 'MF', x: 64, y: 55 },
-    { key: 'CAM', lbl: 'OOS', pos: 'MF', x: 50, y: 37 },
-    { key: 'RWB', lbl: 'SĞK', pos: 'DF', x: 88, y: 50 },
-    { key: 'ST1', lbl: 'ST',  pos: 'FW', x: 36, y: 16 },
-    { key: 'ST2', lbl: 'ST',  pos: 'FW', x: 64, y: 16 }
+    { key: 'GK',  lbl: 'KL',  full: 'Kaleci',            pos: 'GK', pref: ['GK'], x: 50, y: 91 },
+    { key: 'CB1', lbl: 'STP', full: 'Sol Stoper',        pos: 'DF', pref: ['CB', 'LB'], x: 24, y: 76 },
+    { key: 'CB2', lbl: 'STP', full: 'Merkez Stoper',     pos: 'DF', pref: ['CB', 'CDM'], x: 50, y: 78 },
+    { key: 'CB3', lbl: 'STP', full: 'Sağ Stoper',        pos: 'DF', pref: ['CB', 'RB'], x: 76, y: 76 },
+    { key: 'LWB', lbl: 'SLK', full: 'Sol Kanat Bek',     pos: 'DF', pref: ['LWB', 'LB', 'LW', 'CM'], x: 12, y: 50 },
+    { key: 'DM',  lbl: 'ÖL',  full: 'Ön Libero',         pos: 'MF', pref: ['CDM', 'CM'], x: 38, y: 56 },
+    { key: 'CM1', lbl: 'MO',  full: 'Merkez Orta Saha',  pos: 'MF', pref: ['CM', 'CDM', 'CAM'], x: 62, y: 56 },
+    { key: 'CAM', lbl: 'OOS', full: 'On Numara',         pos: 'MF', pref: ['CAM', 'CM', 'ST'], x: 50, y: 37 },
+    { key: 'RWB', lbl: 'SĞK', full: 'Sağ Kanat Bek',     pos: 'DF', pref: ['RWB', 'RB', 'RW', 'CM'], x: 88, y: 50 },
+    { key: 'ST1', lbl: 'ST',  full: 'Sol Santrfor',      pos: 'FW', pref: ['ST', 'CAM', 'LW'], x: 35, y: 16 },
+    { key: 'ST2', lbl: 'ST',  full: 'Sağ Santrfor',      pos: 'FW', pref: ['ST', 'CAM', 'RW'], x: 65, y: 16 }
   ],
   '3-4-2-1': [
-    { key: 'GK',  lbl: 'KL',  pos: 'GK', x: 50, y: 89 },
-    { key: 'CB1', lbl: 'STP', pos: 'DF', x: 25, y: 74 },
-    { key: 'CB2', lbl: 'STP', pos: 'DF', x: 50, y: 76 },
-    { key: 'CB3', lbl: 'STP', pos: 'DF', x: 75, y: 74 },
-    { key: 'LWB', lbl: 'SLB', pos: 'DF', x: 13, y: 52 },
-    { key: 'CM1', lbl: 'MO',  pos: 'MF', x: 38, y: 54 },
-    { key: 'CM2', lbl: 'MO',  pos: 'MF', x: 62, y: 54 },
-    { key: 'RWB', lbl: 'SĞB', pos: 'DF', x: 87, y: 52 },
-    { key: 'CAM1',lbl: 'OOS', pos: 'MF', x: 33, y: 33 },
-    { key: 'CAM2',lbl: 'OOS', pos: 'MF', x: 67, y: 33 },
-    { key: 'ST',  lbl: 'ST',  pos: 'FW', x: 50, y: 15 }
+    { key: 'GK',  lbl: 'KL',  full: 'Kaleci',            pos: 'GK', pref: ['GK'], x: 50, y: 91 },
+    { key: 'CB1', lbl: 'STP', full: 'Sol Stoper',        pos: 'DF', pref: ['CB', 'LB'], x: 24, y: 76 },
+    { key: 'CB2', lbl: 'STP', full: 'Merkez Stoper',     pos: 'DF', pref: ['CB', 'CDM'], x: 50, y: 78 },
+    { key: 'CB3', lbl: 'STP', full: 'Sağ Stoper',        pos: 'DF', pref: ['CB', 'RB'], x: 76, y: 76 },
+    { key: 'LWB', lbl: 'SLB', full: 'Sol Kanat Bek',     pos: 'DF', pref: ['LWB', 'LB', 'LW'], x: 13, y: 53 },
+    { key: 'CM1', lbl: 'MO',  full: 'Sol Merkez OS',     pos: 'MF', pref: ['CM', 'CDM'], x: 38, y: 55 },
+    { key: 'CM2', lbl: 'MO',  full: 'Sağ Merkez OS',     pos: 'MF', pref: ['CM', 'CDM'], x: 62, y: 55 },
+    { key: 'RWB', lbl: 'SĞB', full: 'Sağ Kanat Bek',     pos: 'DF', pref: ['RWB', 'RB', 'RW'], x: 87, y: 53 },
+    { key: 'CAM1',lbl: 'OOS', full: 'Sol İç Forvet',     pos: 'MF', pref: ['CAM', 'LW', 'CM'], x: 32, y: 33 },
+    { key: 'CAM2',lbl: 'OOS', full: 'Sağ İç Forvet',     pos: 'MF', pref: ['CAM', 'RW', 'CM'], x: 68, y: 33 },
+    { key: 'ST',  lbl: 'ST',  full: 'Santrfor',          pos: 'FW', pref: ['ST', 'LW', 'RW'], x: 50, y: 14 }
   ],
   '4-1-4-1': [
-    { key: 'GK',  lbl: 'KL',  pos: 'GK', x: 50, y: 89 },
-    { key: 'LB',  lbl: 'SLB', pos: 'DF', x: 15, y: 71 },
-    { key: 'CB1', lbl: 'STP', pos: 'DF', x: 38, y: 74 },
-    { key: 'CB2', lbl: 'STP', pos: 'DF', x: 62, y: 74 },
-    { key: 'RB',  lbl: 'SĞB', pos: 'DF', x: 85, y: 71 },
-    { key: 'DM',  lbl: 'ÖL',  pos: 'MF', x: 50, y: 57 },
-    { key: 'LW',  lbl: 'SLK', pos: 'FW', x: 16, y: 38 },
-    { key: 'CM1', lbl: 'MO',  pos: 'MF', x: 38, y: 40 },
-    { key: 'CM2', lbl: 'MO',  pos: 'MF', x: 62, y: 40 },
-    { key: 'RW',  lbl: 'SĞK', pos: 'FW', x: 84, y: 38 },
-    { key: 'ST',  lbl: 'ST',  pos: 'FW', x: 50, y: 15 }
+    { key: 'GK',  lbl: 'KL',  full: 'Kaleci',            pos: 'GK', pref: ['GK'], x: 50, y: 91 },
+    { key: 'LB',  lbl: 'SLB', full: 'Sol Bek',           pos: 'DF', pref: ['LB', 'LWB', 'CB'], x: 16, y: 74 },
+    { key: 'CB1', lbl: 'STP', full: 'Sol Stoper',        pos: 'DF', pref: ['CB', 'CDM'], x: 38, y: 77 },
+    { key: 'CB2', lbl: 'STP', full: 'Sağ Stoper',        pos: 'DF', pref: ['CB', 'CDM'], x: 62, y: 77 },
+    { key: 'RB',  lbl: 'SĞB', full: 'Sağ Bek',           pos: 'DF', pref: ['RB', 'RWB', 'CB'], x: 84, y: 74 },
+    { key: 'DM',  lbl: 'ÖL',  full: 'Tek Ön Libero',     pos: 'MF', pref: ['CDM', 'CM', 'CB'], x: 50, y: 58 },
+    { key: 'LW',  lbl: 'SLK', full: 'Sol Kanat',         pos: 'FW', pref: ['LW', 'CAM', 'CM'], x: 16, y: 38 },
+    { key: 'CM1', lbl: 'MO',  full: 'Sol Merkez OS',     pos: 'MF', pref: ['CM', 'CAM', 'CDM'], x: 38, y: 40 },
+    { key: 'CM2', lbl: 'MO',  full: 'Sağ Merkez OS',     pos: 'MF', pref: ['CM', 'CAM', 'CDM'], x: 62, y: 40 },
+    { key: 'RW',  lbl: 'SĞK', full: 'Sağ Kanat',         pos: 'FW', pref: ['RW', 'CAM', 'CM'], x: 84, y: 38 },
+    { key: 'ST',  lbl: 'ST',  full: 'Santrfor',          pos: 'FW', pref: ['ST', 'LW', 'RW'], x: 50, y: 14 }
   ],
   '4-3-1-2': [
-    { key: 'GK',  lbl: 'KL',  pos: 'GK', x: 50, y: 89 },
-    { key: 'LB',  lbl: 'SLB', pos: 'DF', x: 15, y: 71 },
-    { key: 'CB1', lbl: 'STP', pos: 'DF', x: 38, y: 74 },
-    { key: 'CB2', lbl: 'STP', pos: 'DF', x: 62, y: 74 },
-    { key: 'RB',  lbl: 'SĞB', pos: 'DF', x: 85, y: 71 },
-    { key: 'CM1', lbl: 'MO',  pos: 'MF', x: 28, y: 54 },
-    { key: 'DM',  lbl: 'ÖL',  pos: 'MF', x: 50, y: 57 },
-    { key: 'CM2', lbl: 'MO',  pos: 'MF', x: 72, y: 54 },
-    { key: 'CAM', lbl: 'OOS', pos: 'MF', x: 50, y: 36 },
-    { key: 'ST1', lbl: 'ST',  pos: 'FW', x: 36, y: 16 },
-    { key: 'ST2', lbl: 'ST',  pos: 'FW', x: 64, y: 16 }
+    { key: 'GK',  lbl: 'KL',  full: 'Kaleci',            pos: 'GK', pref: ['GK'], x: 50, y: 91 },
+    { key: 'LB',  lbl: 'SLB', full: 'Sol Bek',           pos: 'DF', pref: ['LB', 'LWB', 'CB'], x: 16, y: 74 },
+    { key: 'CB1', lbl: 'STP', full: 'Sol Stoper',        pos: 'DF', pref: ['CB', 'CDM'], x: 38, y: 77 },
+    { key: 'CB2', lbl: 'STP', full: 'Sağ Stoper',        pos: 'DF', pref: ['CB', 'CDM'], x: 62, y: 77 },
+    { key: 'RB',  lbl: 'SĞB', full: 'Sağ Bek',           pos: 'DF', pref: ['RB', 'RWB', 'CB'], x: 84, y: 74 },
+    { key: 'CM1', lbl: 'MO',  full: 'Sol İç OS',         pos: 'MF', pref: ['CM', 'CDM', 'CAM'], x: 28, y: 54 },
+    { key: 'DM',  lbl: 'ÖL',  full: 'Ön Libero',         pos: 'MF', pref: ['CDM', 'CM'], x: 50, y: 58 },
+    { key: 'CM2', lbl: 'MO',  full: 'Sağ İç OS',         pos: 'MF', pref: ['CM', 'CDM', 'CAM'], x: 72, y: 54 },
+    { key: 'CAM', lbl: 'OOS', full: 'On Numara',         pos: 'MF', pref: ['CAM', 'CM', 'ST'], x: 50, y: 36 },
+    { key: 'ST1', lbl: 'ST',  full: 'Sol Santrfor',      pos: 'FW', pref: ['ST', 'LW', 'CAM'], x: 35, y: 16 },
+    { key: 'ST2', lbl: 'ST',  full: 'Sağ Santrfor',      pos: 'FW', pref: ['ST', 'RW', 'CAM'], x: 65, y: 16 }
   ],
   '4-2-2-2': [
-    { key: 'GK',  lbl: 'KL',  pos: 'GK', x: 50, y: 89 },
-    { key: 'LB',  lbl: 'SLB', pos: 'DF', x: 15, y: 71 },
-    { key: 'CB1', lbl: 'STP', pos: 'DF', x: 38, y: 74 },
-    { key: 'CB2', lbl: 'STP', pos: 'DF', x: 62, y: 74 },
-    { key: 'RB',  lbl: 'SĞB', pos: 'DF', x: 85, y: 71 },
-    { key: 'DM1', lbl: 'ÖL',  pos: 'MF', x: 36, y: 56 },
-    { key: 'DM2', lbl: 'ÖL',  pos: 'MF', x: 64, y: 56 },
-    { key: 'CAM1',lbl: 'SOK', pos: 'MF', x: 26, y: 35 },
-    { key: 'CAM2',lbl: 'SOK', pos: 'MF', x: 74, y: 35 },
-    { key: 'ST1', lbl: 'ST',  pos: 'FW', x: 36, y: 16 },
-    { key: 'ST2', lbl: 'ST',  pos: 'FW', x: 64, y: 16 }
+    { key: 'GK',  lbl: 'KL',  full: 'Kaleci',            pos: 'GK', pref: ['GK'], x: 50, y: 91 },
+    { key: 'LB',  lbl: 'SLB', full: 'Sol Bek',           pos: 'DF', pref: ['LB', 'LWB', 'CB'], x: 16, y: 74 },
+    { key: 'CB1', lbl: 'STP', full: 'Sol Stoper',        pos: 'DF', pref: ['CB', 'CDM'], x: 38, y: 77 },
+    { key: 'CB2', lbl: 'STP', full: 'Sağ Stoper',        pos: 'DF', pref: ['CB', 'CDM'], x: 62, y: 77 },
+    { key: 'RB',  lbl: 'SĞB', full: 'Sağ Bek',           pos: 'DF', pref: ['RB', 'RWB', 'CB'], x: 84, y: 74 },
+    { key: 'DM1', lbl: 'ÖL',  full: 'Sol Ön Libero',     pos: 'MF', pref: ['CDM', 'CM'], x: 36, y: 56 },
+    { key: 'DM2', lbl: 'ÖL',  full: 'Sağ Ön Libero',     pos: 'MF', pref: ['CDM', 'CM'], x: 64, y: 56 },
+    { key: 'CAM1',lbl: 'SOK', full: 'Sol Ofansif OS',    pos: 'MF', pref: ['CAM', 'LW', 'CM'], x: 25, y: 35 },
+    { key: 'CAM2',lbl: 'SOK', full: 'Sağ Ofansif OS',    pos: 'MF', pref: ['CAM', 'RW', 'CM'], x: 75, y: 35 },
+    { key: 'ST1', lbl: 'ST',  full: 'Sol Santrfor',      pos: 'FW', pref: ['ST', 'LW'], x: 35, y: 16 },
+    { key: 'ST2', lbl: 'ST',  full: 'Sağ Santrfor',      pos: 'FW', pref: ['ST', 'RW'], x: 65, y: 16 }
   ],
   '3-4-3': [
-    { key: 'GK',  lbl: 'KL',  pos: 'GK', x: 50, y: 89 },
-    { key: 'CB1', lbl: 'STP', pos: 'DF', x: 25, y: 74 },
-    { key: 'CB2', lbl: 'STP', pos: 'DF', x: 50, y: 76 },
-    { key: 'CB3', lbl: 'STP', pos: 'DF', x: 75, y: 74 },
-    { key: 'LWB', lbl: 'SLB', pos: 'DF', x: 13, y: 50 },
-    { key: 'CM1', lbl: 'MO',  pos: 'MF', x: 38, y: 52 },
-    { key: 'CM2', lbl: 'MO',  pos: 'MF', x: 62, y: 52 },
-    { key: 'RWB', lbl: 'SĞB', pos: 'DF', x: 87, y: 50 },
-    { key: 'LW',  lbl: 'SLK', pos: 'FW', x: 18, y: 22 },
-    { key: 'ST',  lbl: 'ST',  pos: 'FW', x: 50, y: 14 },
-    { key: 'RW',  lbl: 'SĞK', pos: 'FW', x: 82, y: 22 }
+    { key: 'GK',  lbl: 'KL',  full: 'Kaleci',            pos: 'GK', pref: ['GK'], x: 50, y: 91 },
+    { key: 'CB1', lbl: 'STP', full: 'Sol Stoper',        pos: 'DF', pref: ['CB', 'LB'], x: 24, y: 76 },
+    { key: 'CB2', lbl: 'STP', full: 'Merkez Stoper',     pos: 'DF', pref: ['CB', 'CDM'], x: 50, y: 78 },
+    { key: 'CB3', lbl: 'STP', full: 'Sağ Stoper',        pos: 'DF', pref: ['CB', 'RB'], x: 76, y: 76 },
+    { key: 'LWB', lbl: 'SLB', full: 'Sol Kanat Bek',     pos: 'DF', pref: ['LWB', 'LB', 'LW'], x: 13, y: 51 },
+    { key: 'CM1', lbl: 'MO',  full: 'Sol Merkez OS',     pos: 'MF', pref: ['CM', 'CDM'], x: 38, y: 53 },
+    { key: 'CM2', lbl: 'MO',  full: 'Sağ Merkez OS',     pos: 'MF', pref: ['CM', 'CDM'], x: 62, y: 53 },
+    { key: 'RWB', lbl: 'SĞB', full: 'Sağ Kanat Bek',     pos: 'DF', pref: ['RWB', 'RB', 'RW'], x: 87, y: 51 },
+    { key: 'LW',  lbl: 'SLK', full: 'Sol Açık',          pos: 'FW', pref: ['LW', 'CAM', 'ST'], x: 18, y: 22 },
+    { key: 'ST',  lbl: 'ST',  full: 'Santrfor',          pos: 'FW', pref: ['ST', 'LW', 'RW'], x: 50, y: 14 },
+    { key: 'RW',  lbl: 'SĞK', full: 'Sağ Açık',          pos: 'FW', pref: ['RW', 'CAM', 'ST'], x: 82, y: 22 }
   ],
   '5-3-2': [
-    { key: 'GK',  lbl: 'KL',  pos: 'GK', x: 50, y: 89 },
-    { key: 'LWB', lbl: 'SLB', pos: 'DF', x: 11, y: 66 },
-    { key: 'CB1', lbl: 'STP', pos: 'DF', x: 29, y: 74 },
-    { key: 'CB2', lbl: 'STP', pos: 'DF', x: 50, y: 76 },
-    { key: 'CB3', lbl: 'STP', pos: 'DF', x: 71, y: 74 },
-    { key: 'RWB', lbl: 'SĞB', pos: 'DF', x: 89, y: 66 },
-    { key: 'CM1', lbl: 'MO',  pos: 'MF', x: 30, y: 47 },
-    { key: 'CM2', lbl: 'MO',  pos: 'MF', x: 50, y: 50 },
-    { key: 'CM3', lbl: 'MO',  pos: 'MF', x: 70, y: 47 },
-    { key: 'ST1', lbl: 'ST',  pos: 'FW', x: 36, y: 16 },
-    { key: 'ST2', lbl: 'ST',  pos: 'FW', x: 64, y: 16 }
+    { key: 'GK',  lbl: 'KL',  full: 'Kaleci',            pos: 'GK', pref: ['GK'], x: 50, y: 91 },
+    { key: 'LWB', lbl: 'SLB', full: 'Sol Bek',           pos: 'DF', pref: ['LWB', 'LB', 'LW'], x: 11, y: 67 },
+    { key: 'CB1', lbl: 'STP', full: 'Sol Stoper',        pos: 'DF', pref: ['CB', 'LB'], x: 29, y: 75 },
+    { key: 'CB2', lbl: 'STP', full: 'Merkez Stoper',     pos: 'DF', pref: ['CB', 'CDM'], x: 50, y: 77 },
+    { key: 'CB3', lbl: 'STP', full: 'Sağ Stoper',        pos: 'DF', pref: ['CB', 'RB'], x: 71, y: 75 },
+    { key: 'RWB', lbl: 'SĞB', full: 'Sağ Bek',           pos: 'DF', pref: ['RWB', 'RB', 'RW'], x: 89, y: 67 },
+    { key: 'CM1', lbl: 'MO',  full: 'Sol Merkez OS',     pos: 'MF', pref: ['CM', 'CDM', 'CAM'], x: 28, y: 47 },
+    { key: 'CM2', lbl: 'MO',  full: 'Merkez OS',         pos: 'MF', pref: ['CDM', 'CM'], x: 50, y: 50 },
+    { key: 'CM3', lbl: 'MO',  full: 'Sağ Merkez OS',     pos: 'MF', pref: ['CM', 'CDM', 'CAM'], x: 72, y: 47 },
+    { key: 'ST1', lbl: 'ST',  full: 'Sol Santrfor',      pos: 'FW', pref: ['ST', 'CAM'], x: 35, y: 16 },
+    { key: 'ST2', lbl: 'ST',  full: 'Sağ Santrfor',      pos: 'FW', pref: ['ST', 'CAM'], x: 65, y: 16 }
   ],
   '5-4-1': [
-    { key: 'GK',  lbl: 'KL',  pos: 'GK', x: 50, y: 89 },
-    { key: 'LWB', lbl: 'SLB', pos: 'DF', x: 11, y: 66 },
-    { key: 'CB1', lbl: 'STP', pos: 'DF', x: 29, y: 74 },
-    { key: 'CB2', lbl: 'STP', pos: 'DF', x: 50, y: 76 },
-    { key: 'CB3', lbl: 'STP', pos: 'DF', x: 71, y: 74 },
-    { key: 'RWB', lbl: 'SĞB', pos: 'DF', x: 89, y: 66 },
-    { key: 'LW',  lbl: 'SLK', pos: 'FW', x: 16, y: 42 },
-    { key: 'CM1', lbl: 'MO',  pos: 'MF', x: 38, y: 46 },
-    { key: 'CM2', lbl: 'MO',  pos: 'MF', x: 62, y: 46 },
-    { key: 'RW',  lbl: 'SĞK', pos: 'FW', x: 84, y: 42 },
-    { key: 'ST',  lbl: 'ST',  pos: 'FW', x: 50, y: 15 }
+    { key: 'GK',  lbl: 'KL',  full: 'Kaleci',            pos: 'GK', pref: ['GK'], x: 50, y: 91 },
+    { key: 'LWB', lbl: 'SLB', full: 'Sol Bek',           pos: 'DF', pref: ['LWB', 'LB', 'LW'], x: 11, y: 67 },
+    { key: 'CB1', lbl: 'STP', full: 'Sol Stoper',        pos: 'DF', pref: ['CB', 'LB'], x: 29, y: 75 },
+    { key: 'CB2', lbl: 'STP', full: 'Merkez Stoper',     pos: 'DF', pref: ['CB', 'CDM'], x: 50, y: 77 },
+    { key: 'CB3', lbl: 'STP', full: 'Sağ Stoper',        pos: 'DF', pref: ['CB', 'RB'], x: 71, y: 75 },
+    { key: 'RWB', lbl: 'SĞB', full: 'Sağ Bek',           pos: 'DF', pref: ['RWB', 'RB', 'RW'], x: 89, y: 67 },
+    { key: 'LW',  lbl: 'SLK', full: 'Sol Orta Saha',     pos: 'FW', pref: ['LW', 'CM', 'LWB'], x: 16, y: 42 },
+    { key: 'CM1', lbl: 'MO',  full: 'Sol Merkez OS',     pos: 'MF', pref: ['CM', 'CDM'], x: 38, y: 46 },
+    { key: 'CM2', lbl: 'MO',  full: 'Sağ Merkez OS',     pos: 'MF', pref: ['CM', 'CDM'], x: 62, y: 46 },
+    { key: 'RW',  lbl: 'SĞK', full: 'Sağ Orta Saha',     pos: 'FW', pref: ['RW', 'CM', 'RWB'], x: 84, y: 42 },
+    { key: 'ST',  lbl: 'ST',  full: 'Santrfor',          pos: 'FW', pref: ['ST', 'LW', 'RW'], x: 50, y: 14 }
   ],
   '4-5-1': [
-    { key: 'GK',  lbl: 'KL',  pos: 'GK', x: 50, y: 89 },
-    { key: 'LB',  lbl: 'SLB', pos: 'DF', x: 15, y: 71 },
-    { key: 'CB1', lbl: 'STP', pos: 'DF', x: 38, y: 74 },
-    { key: 'CB2', lbl: 'STP', pos: 'DF', x: 62, y: 74 },
-    { key: 'RB',  lbl: 'SĞB', pos: 'DF', x: 85, y: 71 },
-    { key: 'LW',  lbl: 'SLK', pos: 'FW', x: 14, y: 44 },
-    { key: 'CM1', lbl: 'MO',  pos: 'MF', x: 32, y: 48 },
-    { key: 'DM',  lbl: 'ÖL',  pos: 'MF', x: 50, y: 54 },
-    { key: 'CM2', lbl: 'MO',  pos: 'MF', x: 68, y: 48 },
-    { key: 'RW',  lbl: 'SĞK', pos: 'FW', x: 86, y: 44 },
-    { key: 'ST',  lbl: 'ST',  pos: 'FW', x: 50, y: 15 }
+    { key: 'GK',  lbl: 'KL',  full: 'Kaleci',            pos: 'GK', pref: ['GK'], x: 50, y: 91 },
+    { key: 'LB',  lbl: 'SLB', full: 'Sol Bek',           pos: 'DF', pref: ['LB', 'LWB', 'CB'], x: 16, y: 74 },
+    { key: 'CB1', lbl: 'STP', full: 'Sol Stoper',        pos: 'DF', pref: ['CB', 'CDM'], x: 38, y: 77 },
+    { key: 'CB2', lbl: 'STP', full: 'Sağ Stoper',        pos: 'DF', pref: ['CB', 'CDM'], x: 62, y: 77 },
+    { key: 'RB',  lbl: 'SĞB', full: 'Sağ Bek',           pos: 'DF', pref: ['RB', 'RWB', 'CB'], x: 84, y: 74 },
+    { key: 'LW',  lbl: 'SLK', full: 'Sol Orta Saha',     pos: 'FW', pref: ['LW', 'CM', 'LWB'], x: 14, y: 44 },
+    { key: 'CM1', lbl: 'MO',  full: 'Sol Merkez OS',     pos: 'MF', pref: ['CM', 'CAM', 'CDM'], x: 32, y: 48 },
+    { key: 'DM',  lbl: 'ÖL',  full: 'Ön Libero',         pos: 'MF', pref: ['CDM', 'CM'], x: 50, y: 55 },
+    { key: 'CM2', lbl: 'MO',  full: 'Sağ Merkez OS',     pos: 'MF', pref: ['CM', 'CAM', 'CDM'], x: 68, y: 48 },
+    { key: 'RW',  lbl: 'SĞK', full: 'Sağ Orta Saha',     pos: 'FW', pref: ['RW', 'CM', 'RWB'], x: 86, y: 44 },
+    { key: 'ST',  lbl: 'ST',  full: 'Santrfor',          pos: 'FW', pref: ['ST', 'LW', 'RW'], x: 50, y: 14 }
   ]
 };
 
@@ -433,7 +460,7 @@ let state = {
   awayBu: 'mixed',
   homeBoard: {},
   awayBoard: {},
-  activeSlotKey: { home: null, away: null },
+  pickerTarget: null, // { side: 'home'|'away', slotKey: '...' }
   timer: null,
   live: null,
   subTab: 'home'
@@ -498,6 +525,17 @@ function enrichPlayer(p, idx = 0) {
   };
 }
 
+// Tıklanan mevkiye göre oyuncunun uyum puanını hesaplar (en uyumlular en üstte listelenir)
+function slotFitScore(player, slotObj) {
+  const prefList = slotObj.pref || [slotObj.lbl];
+  const exactIdx = prefList.indexOf(player.subPos);
+  if (exactIdx === 0) return { tier: 0, label: 'Tam Uyumlu', badgeClass: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' };
+  if (exactIdx > 0) return { tier: exactIdx, label: 'Alternatif Mevki', badgeClass: 'bg-sky-500/20 text-sky-300 border-sky-500/40' };
+  if (player.pos === slotObj.pos) return { tier: 10, label: 'Aynı Hat', badgeClass: 'bg-amber-500/15 text-amber-300 border-amber-500/30' };
+  if (slotObj.pos === 'GK' || player.pos === 'GK') return { tier: 99, label: 'Uyumsuz', badgeClass: 'bg-slate-800 text-slate-500 border-slate-700' };
+  return { tier: 30, label: 'Farklı Hat', badgeClass: 'bg-slate-800 text-slate-400 border-slate-700' };
+}
+
 function getBoardPlayers(team, formKey, boardMap) {
   const slots = FORMATIONS[formKey] || FORMATIONS['4-2-3-1'];
   const all = (team.players || []).map((p, i) => enrichPlayer(p, i));
@@ -509,6 +547,85 @@ function getBoardPlayers(team, formKey, boardMap) {
   const placedNames = new Set(placed.map(x => x.player?.name).filter(Boolean));
   const squadPool = all.filter(p => !placedNames.has(p.name));
   return { all, placed, placedNames, squadPool };
+}
+
+function openSlotPicker(side, slotKey) {
+  state.pickerTarget = { side, slotKey };
+  $('pickerSearch').value = '';
+  renderSlotPicker();
+  $('slotPickerModal').classList.remove('hidden');
+  setTimeout(() => $('pickerSearch').focus(), 40);
+}
+
+function renderSlotPicker() {
+  const target = state.pickerTarget;
+  if (!target) return;
+  const isHome = target.side === 'home';
+  const team = getTeam(isHome ? state.homeId : state.awayId);
+  const formKey = isHome ? state.homeForm : state.awayForm;
+  const boardMap = isHome ? state.homeBoard : state.awayBoard;
+  const bData = getBoardPlayers(team, formKey, boardMap);
+  const entry = bData.placed.find(x => x.slot.key === target.slotKey);
+  if (!entry) return;
+
+  const { slot, player: currentPlayer } = entry;
+  $('pickerTitle').textContent = `${team.name} — ${slot.full} (${slot.lbl})`;
+  $('pickerSub').textContent = currentPlayer
+    ? `Şu an bu mevkide: ${currentPlayer.name} • Değiştirmek için aşağıdan seç`
+    : 'Boş mevki • En uyumlu oyuncular en üstte listeleniyor';
+
+  const clearBtn = $('btnClearSlotModal');
+  if (currentPlayer) {
+    clearBtn.classList.remove('hidden');
+    clearBtn.onclick = () => {
+      delete boardMap[slot.key];
+      $('slotPickerModal').classList.add('hidden');
+      renderAll();
+    };
+  } else {
+    clearBtn.classList.add('hidden');
+  }
+
+  const q = ($('pickerSearch').value || '').toLowerCase().trim();
+  const ranked = bData.all
+    .map(p => ({ p, fit: slotFitScore(p, slot) }))
+    .filter(({ p }) => !q || p.name.toLowerCase().includes(q) || p.subPos.toLowerCase().includes(q))
+    .sort((a, b) => (a.fit.tier - b.fit.tier) || ((b.p.keyPass + b.p.finishing + b.p.aerial) - (a.p.keyPass + a.p.finishing + a.p.aerial)));
+
+  const listEl = $('pickerList');
+  listEl.innerHTML = ranked.map(({ p, fit }) => {
+    const onSlot = bData.placed.find(x => x.player?.name === p.name)?.slot;
+    const isCurrent = currentPlayer && currentPlayer.name === p.name;
+    return `
+      <button type="button" data-pick-name="${p.name.replace(/"/g, '&quot;')}"
+        class="w-full flex items-center justify-between px-3 py-2 rounded-xl border text-left transition ${
+          isCurrent
+            ? 'bg-amber-500/20 border-amber-400 text-white'
+            : 'bg-slate-900/80 hover:bg-slate-800 border-slate-800 text-slate-200'
+        }">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="px-1.5 py-0.5 rounded bg-slate-950 text-[10px] font-black text-slate-300 shrink-0">${p.subPos}</span>
+          <span class="font-bold truncate">${p.name}</span>
+          <span class="text-[10px] px-1.5 py-0.5 rounded border ${fit.badgeClass} shrink-0">${fit.label}</span>
+        </div>
+        <div class="text-[10px] shrink-0 ml-2 ${onSlot ? 'text-amber-300 font-bold' : 'text-slate-400'}">
+          ${onSlot ? (isCurrent ? 'Seçili' : `Sahada (${onSlot.lbl})`) : `${p.age}y`}
+        </div>
+      </button>
+    `;
+  }).join('');
+
+  listEl.querySelectorAll('button[data-pick-name]').forEach(btn => {
+    btn.onclick = () => {
+      const chosen = btn.dataset.pickName;
+      for (const k of Object.keys(boardMap)) {
+        if (boardMap[k] === chosen) delete boardMap[k];
+      }
+      boardMap[slot.key] = chosen;
+      $('slotPickerModal').classList.add('hidden');
+      renderAll();
+    };
+  });
 }
 
 function cohesionPenalty(team, off, on) {
@@ -690,34 +807,52 @@ function renderCard(side) {
   const on = isHome ? state.homeOn : state.awayOn;
   const bu = isHome ? state.homeBu : state.awayBu;
   const board = isHome ? state.homeBoard : state.awayBoard;
-  const selSlot = isHome ? state.activeSlotKey.home : state.activeSlotKey.away;
   const venue = $('venueSelect').value;
   const prof = getProfile(team, side, venue);
   const bData = getBoardPlayers(team, form, board);
   const coh = cohesionPenalty(team, off, on);
   const pool = getFilteredTeams();
 
-  const slotObj = bData.placed.find(x => x.slot.key === selSlot) || bData.placed[0];
+  const placedCount = bData.placed.filter(x => x.player).length;
 
-  const pitchHtml = bData.placed.map(({ slot, player }) => {
-    const isSel = slotObj && slotObj.slot.key === slot.key;
-    const labelName = player ? player.name.split(' ').slice(-1)[0] : 'Boş';
-    return `
-      <button type="button" data-slot="${slot.key}"
-        title="${slot.lbl} (${slot.key}) — Seçmek için tıkla"
-        style="left:${slot.x}%; top:${slot.y}%;"
-        class="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center focus:outline-none">
-        <span class="px-1.5 py-0.5 rounded-full text-[9px] font-black shadow ${isSel ? 'bg-amber-400 text-slate-950 ring-2 ring-white' : player ? (isHome ? 'bg-emerald-500 text-slate-950' : 'bg-sky-400 text-slate-950') : 'bg-slate-800 text-slate-300 border border-slate-600'}">${slot.lbl}</span>
-        <span class="mt-0.5 px-1.5 py-0.5 rounded bg-slate-950/90 border ${isSel ? 'border-amber-400 text-amber-300' : 'border-slate-700 text-white'} text-[10px] font-bold whitespace-nowrap max-w-[78px] truncate">${labelName}</span>
-      </button>
-    `;
-  }).join('');
+  // Kısa kenara paralel dizilmiş dikey taktik tahtası
+  const pitchHtml = `
+    <!-- Saha Çizgileri -->
+    <div class="absolute inset-2 border border-white/30 rounded-lg pointer-events-none"></div>
+    <!-- Üst (Rakip) Kale & Ceza Sahası (Kısa Kenar) -->
+    <div class="absolute left-1/2 top-2 -translate-x-1/2 w-[54%] h-[17%] border border-t-0 border-white/30 pointer-events-none"></div>
+    <div class="absolute left-1/2 top-2 -translate-x-1/2 w-[26%] h-[7%] border border-t-0 border-white/30 pointer-events-none"></div>
+    <!-- Orta Saha Çizgisi & Yuvarlağı -->
+    <div class="absolute left-2 right-2 top-1/2 border-t border-white/30 pointer-events-none"></div>
+    <div class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-16 h-16 rounded-full border border-white/30 pointer-events-none"></div>
+    <!-- Alt (Bizim) Kale & Ceza Sahası (Kısa Kenar — Takımın Paralel Dizildiği Taraf) -->
+    <div class="absolute left-1/2 bottom-2 -translate-x-1/2 w-[54%] h-[17%] border border-b-0 border-white/30 pointer-events-none"></div>
+    <div class="absolute left-1/2 bottom-2 -translate-x-1/2 w-[26%] h-[7%] border border-b-0 border-white/30 pointer-events-none"></div>
+    ${bData.placed.map(({ slot, player }) => {
+      const labelName = player ? player.name.split(' ').slice(-1)[0] : '+ Seç';
+      return `
+        <button type="button" data-slot="${slot.key}"
+          title="${slot.full} (${slot.lbl}) — Oyuncu seçmek için tıkla"
+          style="left:${slot.x}%; top:${slot.y}%;"
+          class="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center group cursor-pointer focus:outline-none z-10">
+          <span class="px-2 py-0.5 rounded-full text-[9px] font-black shadow transition group-hover:scale-110 ${
+            player
+              ? (isHome ? 'bg-emerald-400 text-slate-950' : 'bg-sky-400 text-slate-950')
+              : 'bg-slate-900/90 text-slate-200 border border-dashed border-slate-400 group-hover:border-amber-400 group-hover:text-amber-300'
+          }">${slot.lbl}</span>
+          <span class="mt-0.5 px-1.5 py-0.5 rounded bg-slate-950/90 border ${
+            player ? 'border-slate-700 text-white' : 'border-slate-800 text-slate-400 group-hover:text-amber-300'
+          } text-[10px] font-bold whitespace-nowrap max-w-[78px] truncate shadow">${labelName}</span>
+        </button>
+      `;
+    }).join('')}
+  `;
 
   const card = $(isHome ? 'homeCard' : 'awayCard');
   card.innerHTML = `
     <div class="flex items-center justify-between gap-2">
       <span class="text-xs font-extrabold uppercase ${isHome ? 'text-emerald-400' : 'text-sky-400'}">${isHome ? 'İç Saha' : 'Deplasman'}</span>
-      <span class="text-[11px] text-slate-400">PPDA ${prof.ppda ?? 10.5} • Top %${prof.possession || 50}</span>
+      <span class="text-[11px] text-slate-400">Sahada: <strong class="text-white">${placedCount}/11</strong> • PPDA ${prof.ppda ?? 10.5}</span>
     </div>
 
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -729,23 +864,13 @@ function renderCard(side) {
       </select>
     </div>
 
-    <div class="pitch-bg relative w-full h-56 rounded-xl overflow-hidden">
-      ${pitchHtml}
-    </div>
-
-    <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-2.5 space-y-2 text-xs">
-      <div class="flex items-center justify-between">
-        <span class="font-bold text-amber-300">Seçili Mevki: ${slotObj ? slotObj.slot.lbl : '-'} (${slotObj?.player ? slotObj.player.name : 'Boş'})</span>
-        ${slotObj?.player ? `<button type="button" id="${side}ClearSlotBtn" class="text-[11px] px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/30 font-bold">Mevkiyi Boşalt</button>` : ''}
+    <div class="space-y-1">
+      <div class="flex items-center justify-between text-[11px] text-slate-400 px-1">
+        <span>Taktik Tahtası (${form})</span>
+        <span class="text-amber-300/90">Mevkiye tıkla → Oyuncu seç</span>
       </div>
-      <div class="flex gap-2">
-        <select id="${side}AssignSel" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white">
-          <option value="">— Bu mevkiye oyuncu ata —</option>
-          ${bData.all.map(p => {
-            const usedSlot = bData.placed.find(x => x.player?.name === p.name)?.slot.lbl;
-            return `<option value="${p.name.replace(/"/g, '&quot;')}" ${slotObj?.player?.name === p.name ? 'selected' : ''}>${p.name} (${p.subPos})${usedSlot ? ` [${usedSlot}'de]` : ''}</option>`;
-          }).join('')}
-        </select>
+      <div class="pitch-vertical relative w-full rounded-2xl overflow-hidden shadow-inner">
+        ${pitchHtml}
       </div>
     </div>
 
@@ -773,7 +898,10 @@ function renderCard(side) {
     ${coh.warn ? `<div class="text-[11px] px-3 py-1.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300">${coh.warn}</div>` : ''}
 
     <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-2.5 space-y-1.5">
-      <div class="text-xs font-bold text-slate-300">Takım Kadrosu (${bData.all.length} oyuncu)</div>
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-bold text-slate-300">Takım Kadrosu (${bData.all.length} oyuncu)</span>
+        ${placedCount > 0 ? `<button type="button" id="${side}ResetBoardBtn" class="text-[10px] text-rose-400 hover:underline font-bold">Tahtayı Temizle</button>` : ''}
+      </div>
       <div class="space-y-1 max-h-44 overflow-y-auto pr-1 text-xs">
         ${bData.all.map(p => {
           const onPitchSlot = bData.placed.find(x => x.player?.name === p.name)?.slot.lbl;
@@ -793,40 +921,22 @@ function renderCard(side) {
 
   $(`${side}TeamSel`).onchange = e => {
     const t = getTeam(e.target.value);
-    if (isHome) { state.homeId = t.id; state.homeBoard = {}; state.activeSlotKey.home = null; }
-    else { state.awayId = t.id; state.awayBoard = {}; state.activeSlotKey.away = null; }
+    if (isHome) { state.homeId = t.id; state.homeBoard = {}; }
+    else { state.awayId = t.id; state.awayBoard = {}; }
     renderAll();
   };
   $(`${side}FormSel`).onchange = e => {
-    if (isHome) { state.homeForm = e.target.value; state.activeSlotKey.home = null; }
-    else { state.awayForm = e.target.value; state.activeSlotKey.away = null; }
+    if (isHome) state.homeForm = e.target.value;
+    else state.awayForm = e.target.value;
     renderAll();
   };
   card.querySelectorAll('button[data-slot]').forEach(btn => {
-    btn.onclick = () => {
-      if (isHome) state.activeSlotKey.home = btn.dataset.slot;
-      else state.activeSlotKey.away = btn.dataset.slot;
-      renderAll();
-    };
+    btn.onclick = () => openSlotPicker(side, btn.dataset.slot);
   });
-  const assignSel = $(`${side}AssignSel`);
-  if (assignSel && slotObj) {
-    assignSel.onchange = e => {
-      const targetBoard = isHome ? state.homeBoard : state.awayBoard;
-      const chosenName = e.target.value;
-      for (const k of Object.keys(targetBoard)) {
-        if (targetBoard[k] === chosenName) delete targetBoard[k];
-      }
-      if (chosenName) targetBoard[slotObj.slot.key] = chosenName;
-      else delete targetBoard[slotObj.slot.key];
-      renderAll();
-    };
-  }
-  const clearBtn = $(`${side}ClearSlotBtn`);
-  if (clearBtn && slotObj) {
-    clearBtn.onclick = () => {
-      const targetBoard = isHome ? state.homeBoard : state.awayBoard;
-      delete targetBoard[slotObj.slot.key];
+  const resetBtn = $(`${side}ResetBoardBtn`);
+  if (resetBtn) {
+    resetBtn.onclick = () => {
+      if (isHome) state.homeBoard = {}; else state.awayBoard = {};
       renderAll();
     };
   }
@@ -1006,6 +1116,9 @@ $('playBtn').onclick = () => {
   $('sbMin').textContent = "0'";
   startLiveLoop();
 };
+
+$('btnClosePicker').onclick = () => $('slotPickerModal').classList.add('hidden');
+$('pickerSearch').oninput = renderSlotPicker;
 
 $('subTabHome').onclick = () => { state.subTab = 'home'; renderSubPromptModal(); };
 $('subTabAway').onclick = () => { state.subTab = 'away'; renderSubPromptModal(); };
