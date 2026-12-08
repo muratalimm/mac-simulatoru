@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-08T07:28:36.655Z",
+  "updatedAt": "2026-12-08T07:36:43.117Z",
   "leagues": [
     {
       "id": "TR",
@@ -2013,7 +2013,7 @@
       "code": "AJA",
       "name": "Ajax",
       "leagueId": "NL",
-      "uefaCup": null,
+      "uefaCup": "UECL",
       "leagueCoeff": 0.83,
       "clubCoeff": 0.83,
       "colors": [
@@ -5301,7 +5301,7 @@
       "code": "AND",
       "name": "Anderlecht",
       "leagueId": "BE",
-      "uefaCup": null,
+      "uefaCup": "UEL",
       "leagueCoeff": 0.84,
       "clubCoeff": 0.84,
       "colors": [
@@ -11071,7 +11071,7 @@
       "code": "ATA",
       "name": "Atalanta",
       "leagueId": "IT",
-      "uefaCup": null,
+      "uefaCup": "UECL",
       "leagueCoeff": 0.95,
       "clubCoeff": 0.95,
       "colors": [
@@ -15051,7 +15051,7 @@
       "code": "AZ",
       "name": "AZ Alkmaar",
       "leagueId": "NL",
-      "uefaCup": null,
+      "uefaCup": "UEL",
       "leagueCoeff": 0.83,
       "clubCoeff": 0.83,
       "colors": [
@@ -17661,7 +17661,7 @@
       "code": "B04",
       "name": "Bayer Leverkusen",
       "leagueId": "DE",
-      "uefaCup": null,
+      "uefaCup": "UEL",
       "leagueCoeff": 0.93,
       "clubCoeff": 0.93,
       "colors": [
@@ -18949,7 +18949,7 @@
       "code": "BEN",
       "name": "Benfica",
       "leagueId": "PT",
-      "uefaCup": null,
+      "uefaCup": "UEL",
       "leagueCoeff": 0.86,
       "clubCoeff": 0.86,
       "colors": [
@@ -19606,7 +19606,7 @@
       "code": "BES",
       "name": "Beşiktaş",
       "leagueId": "TR",
-      "uefaCup": null,
+      "uefaCup": "UEL",
       "leagueCoeff": 0.82,
       "clubCoeff": 0.82,
       "colors": [
@@ -21739,7 +21739,7 @@
       "code": "BOU",
       "name": "Bournemouth",
       "leagueId": "EN",
-      "uefaCup": null,
+      "uefaCup": "UEL",
       "leagueCoeff": 1,
       "clubCoeff": 1,
       "colors": [
@@ -22349,7 +22349,7 @@
       "code": "SCB",
       "name": "Braga",
       "leagueId": "PT",
-      "uefaCup": null,
+      "uefaCup": "UECL",
       "leagueCoeff": 0.86,
       "clubCoeff": 0.86,
       "colors": [
@@ -24832,7 +24832,7 @@
       "code": "BHA",
       "name": "Brighton",
       "leagueId": "EN",
-      "uefaCup": null,
+      "uefaCup": "UECL",
       "leagueCoeff": 1,
       "clubCoeff": 1,
       "colors": [
@@ -25527,7 +25527,7 @@
       "code": "CRY",
       "name": "C Palace",
       "leagueId": "EN",
-      "uefaCup": null,
+      "uefaCup": "UEL",
       "leagueCoeff": 1,
       "clubCoeff": 1,
       "colors": [
@@ -28934,7 +28934,7 @@
       "code": "CEL",
       "name": "Celta Vigo",
       "leagueId": "ES",
-      "uefaCup": null,
+      "uefaCup": "UEL",
       "leagueCoeff": 0.94,
       "clubCoeff": 0.94,
       "colors": [
@@ -43201,7 +43201,7 @@
       "code": "TWE",
       "name": "FC Twente",
       "leagueId": "NL",
-      "uefaCup": null,
+      "uefaCup": "UECL",
       "leagueCoeff": 0.83,
       "clubCoeff": 0.83,
       "colors": [
@@ -46989,7 +46989,7 @@
       "code": "SCF",
       "name": "Freiburg",
       "leagueId": "DE",
-      "uefaCup": null,
+      "uefaCup": "UECL",
       "leagueCoeff": 0.93,
       "clubCoeff": 0.93,
       "colors": [
@@ -51044,7 +51044,7 @@
       "code": "GEN",
       "name": "Genk",
       "leagueId": "BE",
-      "uefaCup": null,
+      "uefaCup": "UECL",
       "leagueCoeff": 0.84,
       "clubCoeff": 0.84,
       "colors": [
@@ -52349,7 +52349,7 @@
       "code": "GET",
       "name": "Getafe",
       "leagueId": "ES",
-      "uefaCup": null,
+      "uefaCup": "UECL",
       "leagueCoeff": 0.94,
       "clubCoeff": 0.94,
       "colors": [
@@ -56243,7 +56243,7 @@
       "code": "TSG",
       "name": "Hoffenheim",
       "leagueId": "DE",
-      "uefaCup": null,
+      "uefaCup": "UEL",
       "leagueCoeff": 0.93,
       "clubCoeff": 0.93,
       "colors": [
@@ -59574,7 +59574,7 @@
       "code": "JUV",
       "name": "Juventus",
       "leagueId": "IT",
-      "uefaCup": null,
+      "uefaCup": "UEL",
       "leagueCoeff": 0.95,
       "clubCoeff": 0.95,
       "colors": [
@@ -60341,7 +60341,7 @@
       "code": "GEN",
       "name": "KAA Gent",
       "leagueId": "BE",
-      "uefaCup": null,
+      "uefaCup": "UECL",
       "leagueCoeff": 0.84,
       "clubCoeff": 0.84,
       "colors": [
@@ -74307,7 +74307,7 @@
       "code": "LYO",
       "name": "Lyon",
       "leagueId": "FR",
-      "uefaCup": null,
+      "uefaCup": "UEL",
       "leagueCoeff": 0.89,
       "clubCoeff": 0.89,
       "colors": [
@@ -78103,7 +78103,7 @@
       "code": "MAR",
       "name": "Marseille",
       "leagueId": "FR",
-      "uefaCup": null,
+      "uefaCup": "UEL",
       "leagueCoeff": 0.89,
       "clubCoeff": 0.89,
       "colors": [
@@ -78781,7 +78781,7 @@
       "code": "MIL",
       "name": "Milan",
       "leagueId": "IT",
-      "uefaCup": null,
+      "uefaCup": "UEL",
       "leagueCoeff": 0.95,
       "clubCoeff": 0.95,
       "colors": [
@@ -79514,7 +79514,7 @@
       "code": "ASM",
       "name": "Monaco",
       "leagueId": "FR",
-      "uefaCup": null,
+      "uefaCup": "UECL",
       "leagueCoeff": 0.89,
       "clubCoeff": 0.89,
       "colors": [
@@ -80175,7 +80175,7 @@
       "code": "MON",
       "name": "Monza",
       "leagueId": "IT",
-      "uefaCup": null,
+      "uefaCup": "UEL",
       "leagueCoeff": 0.95,
       "clubCoeff": 0.95,
       "colors": [
@@ -82845,7 +82845,7 @@
       "code": "NEC",
       "name": "NEC Nijmegen",
       "leagueId": "NL",
-      "uefaCup": null,
+      "uefaCup": "UEL",
       "leagueCoeff": 0.83,
       "clubCoeff": 0.83,
       "colors": [
@@ -85277,7 +85277,7 @@
       "code": "OFI",
       "name": "OFI Crete",
       "leagueId": "GR",
-      "uefaCup": null,
+      "uefaCup": "UEL",
       "leagueCoeff": 0.79,
       "clubCoeff": 0.79,
       "colors": [
@@ -86760,7 +86760,7 @@
       "code": "OLY",
       "name": "Olympiakos",
       "leagueId": "GR",
-      "uefaCup": null,
+      "uefaCup": "UEL",
       "leagueCoeff": 0.79,
       "clubCoeff": 0.79,
       "colors": [
@@ -88747,7 +88747,7 @@
       "code": "PAO",
       "name": "Panathinaikos",
       "leagueId": "GR",
-      "uefaCup": null,
+      "uefaCup": "UECL",
       "leagueCoeff": 0.79,
       "clubCoeff": 0.79,
       "colors": [
@@ -92056,7 +92056,7 @@
       "code": "PAR",
       "name": "Parma",
       "leagueId": "IT",
-      "uefaCup": null,
+      "uefaCup": "UEL",
       "leagueCoeff": 0.95,
       "clubCoeff": 0.95,
       "colors": [
@@ -97420,7 +97420,7 @@
       "code": "RSO",
       "name": "Real Sociedad",
       "leagueId": "ES",
-      "uefaCup": null,
+      "uefaCup": "UEL",
       "leagueCoeff": 0.94,
       "clubCoeff": 0.94,
       "colors": [
@@ -98094,7 +98094,7 @@
       "code": "REN",
       "name": "Rennes",
       "leagueId": "FR",
-      "uefaCup": null,
+      "uefaCup": "UEL",
       "leagueCoeff": 0.89,
       "clubCoeff": 0.89,
       "colors": [
@@ -103302,7 +103302,7 @@
       "code": "STV",
       "name": "Sint-Truidense",
       "leagueId": "BE",
-      "uefaCup": null,
+      "uefaCup": "UECL",
       "leagueCoeff": 0.84,
       "clubCoeff": 0.84,
       "colors": [
@@ -103878,7 +103878,7 @@
       "code": "SPA",
       "name": "Sparta",
       "leagueId": "NL",
-      "uefaCup": null,
+      "uefaCup": "UEL",
       "leagueCoeff": 0.83,
       "clubCoeff": 0.83,
       "colors": [
@@ -107759,7 +107759,7 @@
       "code": "SUN",
       "name": "Sunderland",
       "leagueId": "EN",
-      "uefaCup": null,
+      "uefaCup": "UEL",
       "leagueCoeff": 1,
       "clubCoeff": 1,
       "colors": [
@@ -108454,7 +108454,7 @@
       "code": "TEL",
       "name": "Telstar",
       "leagueId": "NL",
-      "uefaCup": null,
+      "uefaCup": "UECL",
       "leagueCoeff": 0.83,
       "clubCoeff": 0.83,
       "colors": [
@@ -110284,7 +110284,7 @@
       "code": "TRA",
       "name": "Trabzonspor",
       "leagueId": "TR",
-      "uefaCup": null,
+      "uefaCup": "UECL",
       "leagueCoeff": 0.82,
       "clubCoeff": 0.82,
       "colors": [
@@ -112916,7 +112916,7 @@
       "code": "USG",
       "name": "Union Saint-Gilloise",
       "leagueId": "BE",
-      "uefaCup": null,
+      "uefaCup": "UEL",
       "leagueCoeff": 0.84,
       "clubCoeff": 0.84,
       "colors": [
