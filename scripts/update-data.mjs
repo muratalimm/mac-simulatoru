@@ -1,8 +1,7 @@
 /**
- * Hibrit Veri, Oyuncu Rol/Kaleci Metrikleri & Ic/Dis Saha Motoru (v10)
+ * Hibrit Veri, Oyuncu Rol/Kaleci Metrikleri & Ic/Dis Saha Motoru (v11)
  * - 10 Avrupa Ligi mac verileri: football-data.co.uk acik CSV (Ic Saha + Deplasman profilleri)
  * - Kadro, alt-mevki, boy, sezon istatistikleri: ESPN Acik JSON + football-data.org v4 API
- * - Kullanici kendi dizilisini secer ve kadroyu tahtada/listede kendisi kurar
  */
 
 import fs from 'node:fs';
@@ -717,7 +716,7 @@ async function fetchEspnLeagueTeams(espnSlug) {
 }
 
 async function fetchEspnUefaCupTeams(cup) {
-  let stJson = await fetchEspnJson(`https://site.web.api.espn.com/apis/site/v2/sports/soccer/${cup.espnSlug}/standings`);
+  let stJson = await fetchEspnJson(`https://site.web.api.espn.com/apis/v2/sports/soccer/${cup.espnSlug}/standings`);
   if (!stJson) stJson = await fetchEspnJson(`https://site.api.espn.com/apis/site/v2/sports/soccer/${cup.espnSlug}/standings`);
   const entries = [];
   const collect = (node) => {
@@ -733,7 +732,7 @@ async function fetchEspnUefaCupTeams(cup) {
     byId.set(String(t.id), {
       id: String(t.id),
       displayName: t.displayName || t.name || '',
-      shortDisplayName: t.shortDisplayName || t.displayName || '',
+      shortDisplayName: t.shortDisplayName || t.displayName || t.name || '',
       name: t.name || t.displayName || '',
       abbreviation: (t.abbreviation || '').toUpperCase(),
       color: t.color || null,
