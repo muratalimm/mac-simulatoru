@@ -8,7 +8,6 @@
   <style>
     body { background: #0b1120; color: #e2e8f0; font-family: Inter, system-ui, sans-serif; }
     .glass { background: rgba(15, 23, 42, 0.9); border: 1px solid rgba(148, 163, 184, 0.15); }
-    /* Dikey yarı saha / tam saha oranlı: takım kısa kenara (alt kale çizgisine) paralel dizilir */
     .pitch-vertical {
       aspect-ratio: 68 / 92;
       max-height: 410px;
@@ -46,15 +45,16 @@
       <div id="compTabs" class="flex flex-wrap gap-1.5"></div>
     </section>
 
-    <section class="relative grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
+    <!-- Takımlar Arası Takas Çubuğu (Taktik tahtalarını kapatmayacak şekilde üstte ayrı bar) -->
+    <div class="flex justify-center">
+      <button id="swapTeamsBtn" class="px-4 py-1.5 rounded-full bg-slate-800/95 hover:bg-emerald-500 hover:text-slate-950 text-slate-200 border border-slate-700 shadow text-xs font-extrabold flex items-center gap-1.5 transition">
+        <span>⇄</span>
+        <span>İç Saha / Deplasman Takas Et</span>
+      </button>
+    </div>
+
+    <section class="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
       <div id="homeCard" class="glass rounded-2xl p-4 space-y-3"></div>
-
-      <div class="flex justify-center lg:absolute lg:left-1/2 lg:top-8 lg:-translate-x-1/2 lg:z-20">
-        <button id="swapTeamsBtn" class="px-3.5 py-2 rounded-full bg-slate-800 hover:bg-emerald-500 hover:text-slate-950 text-white border border-slate-600 shadow-lg text-xs font-extrabold transition">
-          ⇄ Takas Et
-        </button>
-      </div>
-
       <div id="awayCard" class="glass rounded-2xl p-4 space-y-3"></div>
     </section>
 
@@ -112,7 +112,7 @@
       </div>
 
       <div class="flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-slate-300">
-        <span class="text-slate-400">Canlı maçta 15', 30', 45', 60', 75' ve 85'te oyuncu değişikliği sorusu sorulur.</span>
+        <span class="text-slate-400">Canlı maçta 45', 60', 75' ve 85'te oyuncu değişikliği sorusu sorulur.</span>
         <div class="flex items-center gap-4 text-xs">
           <span>Tahmini xG: <strong id="prevHomeXg" class="text-emerald-400">0.00</strong> - <strong id="prevAwayXg" class="text-sky-400">0.00</strong></span>
         </div>
@@ -177,19 +177,19 @@
     </section>
   </main>
 
-  <!-- Taktik Tahtası Mevki Oyuncu Seçim Popup Modalı -->
+  <!-- Taktik Tahtası Mevki Oyuncu Seçim Popup Modalı (Sade Oyuncu Listesi) -->
   <div id="slotPickerModal" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-3">
     <div class="glass rounded-2xl max-w-md w-full p-4 space-y-3 border border-emerald-400/40 max-h-[85vh] flex flex-col">
       <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
         <div>
           <h3 id="pickerTitle" class="font-black text-sm text-white">Mevki Seçimi</h3>
-          <p id="pickerSub" class="text-[11px] text-slate-400">Mevkiye en uyumlu oyuncular en üstte sıralanır</p>
+          <p id="pickerSub" class="text-[11px] text-slate-400"></p>
         </div>
         <button id="btnClosePicker" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300">✕</button>
       </div>
 
       <div class="flex items-center gap-2">
-        <input id="pickerSearch" type="text" placeholder="Oyuncu adı veya mevki ara..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-400" />
+        <input id="pickerSearch" type="text" placeholder="Oyuncu adı ara..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-400" />
         <button id="btnClearSlotModal" class="hidden shrink-0 px-3 py-2 rounded-xl bg-rose-500/20 border border-rose-500/40 text-rose-300 text-xs font-bold">Mevkiyi Boşalt</button>
       </div>
 
@@ -197,7 +197,7 @@
     </div>
   </div>
 
-  <!-- Canlı Maç 15/30/45/60/75/85 Oyuncu Değişikliği Sorusu Modalı -->
+  <!-- Canlı Maç 45/60/75/85 Oyuncu Değişikliği Sorusu Modalı -->
   <div id="subPromptModal" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-3">
     <div class="glass rounded-2xl max-w-xl w-full p-4 space-y-3 border border-amber-400/50">
       <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
@@ -259,8 +259,6 @@ const DEFAULT_LEAGUES = [
   { id: 'GR', name: 'Super League',   country: 'Yunanistan', coeff: 0.79 }
 ];
 
-// Dikey sahada takım kısa kenara (alt kale çizgisine) paralel dizilir:
-// y: 90 (Kaleci - alt kısa kenar) -> y: 12 (Santrfor - üst rakip kale)
 const FORMATIONS = {
   '4-2-3-1': [
     { key: 'GK',  lbl: 'KL',  full: 'Kaleci',            pos: 'GK', pref: ['GK'], x: 50, y: 91 },
@@ -433,13 +431,14 @@ const ON_BALL = [
 ];
 
 const BUILD_UP = [
-  { id: 'short_pass',  tr: 'Kısa Pas',      en: 'Short Pass' },
-  { id: 'mixed',       tr: 'Karma',         en: 'Mixed' },
-  { id: 'wing_cross',  tr: 'Kanat & Kafa',  en: 'Cross & Header' },
-  { id: 'direct_long', tr: 'Uzun Top',      en: 'Long Ball' }
+  { id: 'short_pass',  tr: 'Kısa Pas',     en: 'Short Pass' },
+  { id: 'mixed',       tr: 'Karma',        en: 'Mixed' },
+  { id: 'wing_cross',  tr: 'Kanat & Orta', en: 'Wing & Cross' },
+  { id: 'direct_long', tr: 'Uzun Top',     en: 'Long Ball' }
 ];
 
-const PROMPT_MINUTES = new Set([15, 30, 45, 60, 75, 85]);
+// 15 ve 30 kaldirildi; yalnizca 45, 60, 75 ve 85. dakikalarda oyuncu degisikligi sorusu sorulur
+const PROMPT_MINUTES = new Set([45, 60, 75, 85]);
 
 const $ = id => document.getElementById(id);
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
@@ -460,7 +459,7 @@ let state = {
   awayBu: 'mixed',
   homeBoard: {},
   awayBoard: {},
-  pickerTarget: null, // { side: 'home'|'away', slotKey: '...' }
+  pickerTarget: null,
   timer: null,
   live: null,
   subTab: 'home'
@@ -476,11 +475,22 @@ function getTeam(id) {
   return state.data.teams.find(t => t.id === id) || state.data.teams[0];
 }
 
+// Takim listesini lig puan siralamasina (1, 2, 3...) gore siralar
 function getFilteredTeams() {
   const all = state.data.teams || [];
-  if (state.activeComp === 'ALL') return all;
-  if (['UCL', 'UEL', 'UECL'].includes(state.activeComp)) return all.filter(t => t.uefaCup === state.activeComp);
-  return all.filter(t => normalizeLeagueId(t) === state.activeComp);
+  let list = all;
+  if (['UCL', 'UEL', 'UECL'].includes(state.activeComp)) {
+    list = all.filter(t => t.uefaCup === state.activeComp);
+    return [...list].sort((a, b) => (a.cupRank ?? 99) - (b.cupRank ?? 99) || (a.leagueRank ?? 99) - (b.leagueRank ?? 99));
+  }
+  if (state.activeComp !== 'ALL') {
+    list = all.filter(t => normalizeLeagueId(t) === state.activeComp);
+  }
+  return [...list].sort((a, b) =>
+    (a.leagueRank ?? 99) - (b.leagueRank ?? 99) ||
+    (b.leaguePoints ?? b.formWeighted30 ?? 0) - (a.leaguePoints ?? a.formWeighted30 ?? 0) ||
+    a.name.localeCompare(b.name, 'tr')
+  );
 }
 
 function getProfile(team, side, venue) {
@@ -512,6 +522,8 @@ function enrichPlayer(p, idx = 0) {
     ...p,
     pos,
     subPos,
+    starts10: Number(p.starts10 ?? p.starts ?? 0),
+    mins10: Number(p.mins10 ?? p.minutes ?? 0),
     keyPass: p.keyPass ?? r.kp,
     finishing: p.finishing ?? r.fin,
     aerial: p.aerial ?? r.aer,
@@ -525,15 +537,14 @@ function enrichPlayer(p, idx = 0) {
   };
 }
 
-// Tıklanan mevkiye göre oyuncunun uyum puanını hesaplar (en uyumlular en üstte listelenir)
-function slotFitScore(player, slotObj) {
+// Mevkiye uyum derecesi (etiket metni gostermeden yalnizca siralama icin kullanilir)
+function slotFitTier(player, slotObj) {
   const prefList = slotObj.pref || [slotObj.lbl];
   const exactIdx = prefList.indexOf(player.subPos);
-  if (exactIdx === 0) return { tier: 0, label: 'Tam Uyumlu', badgeClass: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' };
-  if (exactIdx > 0) return { tier: exactIdx, label: 'Alternatif Mevki', badgeClass: 'bg-sky-500/20 text-sky-300 border-sky-500/40' };
-  if (player.pos === slotObj.pos) return { tier: 10, label: 'Aynı Hat', badgeClass: 'bg-amber-500/15 text-amber-300 border-amber-500/30' };
-  if (slotObj.pos === 'GK' || player.pos === 'GK') return { tier: 99, label: 'Uyumsuz', badgeClass: 'bg-slate-800 text-slate-500 border-slate-700' };
-  return { tier: 30, label: 'Farklı Hat', badgeClass: 'bg-slate-800 text-slate-400 border-slate-700' };
+  if (exactIdx !== -1) return exactIdx;
+  if (player.pos === slotObj.pos) return 10;
+  if (slotObj.pos === 'GK' || player.pos === 'GK') return 99;
+  return 30;
 }
 
 function getBoardPlayers(team, formKey, boardMap) {
@@ -547,6 +558,45 @@ function getBoardPlayers(team, formKey, boardMap) {
   const placedNames = new Set(placed.map(x => x.player?.name).filter(Boolean));
   const squadPool = all.filter(p => !placedNames.has(p.name));
   return { all, placed, placedNames, squadPool };
+}
+
+/**
+ * "Otomatik Doldur" butonuna basildiginda secili dizilisin her mevki slotunu
+ * en cok sure alan / 11 baslayan uyumlu oyuncularla doldurur.
+ */
+function autoFillBoard(side) {
+  const isHome = side === 'home';
+  const team = getTeam(isHome ? state.homeId : state.awayId);
+  const formKey = isHome ? state.homeForm : state.awayForm;
+  const slots = FORMATIONS[formKey] || FORMATIONS['4-2-3-1'];
+  const all = (team.players || []).map((p, i) => enrichPlayer(p, i));
+
+  const playTimeScore = p => (p.starts10 * 120) + p.mins10 + (p.isStarter ? 300 : 0) + (p.keyPass + p.finishing + p.aerial);
+  const sorted = [...all].sort((a, b) => playTimeScore(b) - playTimeScore(a));
+
+  const newBoard = {};
+  const used = new Set();
+
+  for (const sl of slots) {
+    const prefList = sl.pref || [sl.lbl];
+    let picked = null;
+    for (const sub of prefList) {
+      picked = sorted.find(p => !used.has(p.name) && p.subPos === sub);
+      if (picked) break;
+    }
+    if (!picked) {
+      picked = sorted.find(p => !used.has(p.name) && p.pos === sl.pos)
+        || sorted.find(p => !used.has(p.name) && (sl.pos === 'GK' ? p.pos === 'GK' : p.pos !== 'GK'));
+    }
+    if (picked) {
+      used.add(picked.name);
+      newBoard[sl.key] = picked.name;
+    }
+  }
+
+  if (isHome) state.homeBoard = newBoard;
+  else state.awayBoard = newBoard;
+  renderAll();
 }
 
 function openSlotPicker(side, slotKey) {
@@ -570,9 +620,7 @@ function renderSlotPicker() {
 
   const { slot, player: currentPlayer } = entry;
   $('pickerTitle').textContent = `${team.name} — ${slot.full} (${slot.lbl})`;
-  $('pickerSub').textContent = currentPlayer
-    ? `Şu an bu mevkide: ${currentPlayer.name} • Değiştirmek için aşağıdan seç`
-    : 'Boş mevki • En uyumlu oyuncular en üstte listeleniyor';
+  $('pickerSub').textContent = currentPlayer ? `Seçili: ${currentPlayer.name}` : 'Oyuncu seç';
 
   const clearBtn = $('btnClearSlotModal');
   if (currentPlayer) {
@@ -587,13 +635,16 @@ function renderSlotPicker() {
   }
 
   const q = ($('pickerSearch').value || '').toLowerCase().trim();
+  const playScore = p => (p.starts10 * 120) + p.mins10 + (p.keyPass + p.finishing + p.aerial);
+
+  // Etiket/uyum yazisi olmadan yalnizca mevki uyumu + sure siralamasi
   const ranked = bData.all
-    .map(p => ({ p, fit: slotFitScore(p, slot) }))
+    .map(p => ({ p, tier: slotFitTier(p, slot) }))
     .filter(({ p }) => !q || p.name.toLowerCase().includes(q) || p.subPos.toLowerCase().includes(q))
-    .sort((a, b) => (a.fit.tier - b.fit.tier) || ((b.p.keyPass + b.p.finishing + b.p.aerial) - (a.p.keyPass + a.p.finishing + a.p.aerial)));
+    .sort((a, b) => (a.tier - b.tier) || (playScore(b.p) - playScore(a.p)));
 
   const listEl = $('pickerList');
-  listEl.innerHTML = ranked.map(({ p, fit }) => {
+  listEl.innerHTML = ranked.map(({ p }) => {
     const onSlot = bData.placed.find(x => x.player?.name === p.name)?.slot;
     const isCurrent = currentPlayer && currentPlayer.name === p.name;
     return `
@@ -606,10 +657,9 @@ function renderSlotPicker() {
         <div class="flex items-center gap-2 min-w-0">
           <span class="px-1.5 py-0.5 rounded bg-slate-950 text-[10px] font-black text-slate-300 shrink-0">${p.subPos}</span>
           <span class="font-bold truncate">${p.name}</span>
-          <span class="text-[10px] px-1.5 py-0.5 rounded border ${fit.badgeClass} shrink-0">${fit.label}</span>
         </div>
         <div class="text-[10px] shrink-0 ml-2 ${onSlot ? 'text-amber-300 font-bold' : 'text-slate-400'}">
-          ${onSlot ? (isCurrent ? 'Seçili' : `Sahada (${onSlot.lbl})`) : `${p.age}y`}
+          ${onSlot ? (isCurrent ? 'Seçili' : onSlot.lbl) : `${p.age}y`}
         </div>
       </button>
     `;
@@ -765,7 +815,7 @@ function stepSimMinute(sess) {
     const gk1v1 = clamp(1.05 - ((oppGk.gk1v1 || 75) - 75) * 0.01, 0.80, 1.22);
     if (Math.random() < 0.42 * gk1v1) {
       if (isHome) sess.hScore++; else sess.aScore++;
-      const tag = ['LB', 'RB', 'LWB', 'RWB'].includes(assister.subPos) || buMode === 'wing_cross' ? 'Kanat ortası!'
+      const tag = ['LB', 'RB', 'LWB', 'RWB'].includes(assister.subPos) || buMode === 'wing_cross' ? 'Kanat & orta!'
         : buMode === 'direct_long' ? 'Uzun top!' : 'Kilit pas!';
       sess.events.push({ min, goal: true, side, text: `⚽ ${min}' ${tag} ${assister.name} hazırladı, ${scorer.name} attı (${team.name})` });
     }
@@ -815,24 +865,19 @@ function renderCard(side) {
 
   const placedCount = bData.placed.filter(x => x.player).length;
 
-  // Kısa kenara paralel dizilmiş dikey taktik tahtası
   const pitchHtml = `
-    <!-- Saha Çizgileri -->
     <div class="absolute inset-2 border border-white/30 rounded-lg pointer-events-none"></div>
-    <!-- Üst (Rakip) Kale & Ceza Sahası (Kısa Kenar) -->
     <div class="absolute left-1/2 top-2 -translate-x-1/2 w-[54%] h-[17%] border border-t-0 border-white/30 pointer-events-none"></div>
     <div class="absolute left-1/2 top-2 -translate-x-1/2 w-[26%] h-[7%] border border-t-0 border-white/30 pointer-events-none"></div>
-    <!-- Orta Saha Çizgisi & Yuvarlağı -->
     <div class="absolute left-2 right-2 top-1/2 border-t border-white/30 pointer-events-none"></div>
     <div class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-16 h-16 rounded-full border border-white/30 pointer-events-none"></div>
-    <!-- Alt (Bizim) Kale & Ceza Sahası (Kısa Kenar — Takımın Paralel Dizildiği Taraf) -->
     <div class="absolute left-1/2 bottom-2 -translate-x-1/2 w-[54%] h-[17%] border border-b-0 border-white/30 pointer-events-none"></div>
     <div class="absolute left-1/2 bottom-2 -translate-x-1/2 w-[26%] h-[7%] border border-b-0 border-white/30 pointer-events-none"></div>
     ${bData.placed.map(({ slot, player }) => {
       const labelName = player ? player.name.split(' ').slice(-1)[0] : '+ Seç';
       return `
         <button type="button" data-slot="${slot.key}"
-          title="${slot.full} (${slot.lbl}) — Oyuncu seçmek için tıkla"
+          title="${slot.full} (${slot.lbl})"
           style="left:${slot.x}%; top:${slot.y}%;"
           class="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center group cursor-pointer focus:outline-none z-10">
           <span class="px-2 py-0.5 rounded-full text-[9px] font-black shadow transition group-hover:scale-110 ${
@@ -857,17 +902,23 @@ function renderCard(side) {
 
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
       <select id="${side}TeamSel" class="sm:col-span-2 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-white">
-        ${(pool.length ? pool : state.data.teams).map(t => `<option value="${t.id}" ${t.id === team.id ? 'selected' : ''}>${t.name} (${normalizeLeagueId(t)})</option>`).join('')}
+        ${(pool.length ? pool : state.data.teams).map((t, idx) => {
+          const rankNum = state.activeComp === 'ALL' ? (idx + 1) : (t.leagueRank ?? (idx + 1));
+          return `<option value="${t.id}" ${t.id === team.id ? 'selected' : ''}>${rankNum}. ${t.name} (${normalizeLeagueId(t)})</option>`;
+        }).join('')}
       </select>
       <select id="${side}FormSel" class="bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-2 text-xs font-bold text-emerald-300">
         ${Object.keys(FORMATIONS).map(f => `<option value="${f}" ${f === form ? 'selected' : ''}>${f}</option>`).join('')}
       </select>
     </div>
 
-    <div class="space-y-1">
-      <div class="flex items-center justify-between text-[11px] text-slate-400 px-1">
-        <span>Taktik Tahtası (${form})</span>
-        <span class="text-amber-300/90">Mevkiye tıkla → Oyuncu seç</span>
+    <div class="space-y-1.5">
+      <div class="flex items-center justify-between gap-2 px-1">
+        <span class="text-[11px] text-slate-400">Taktik Tahtası (${form})</span>
+        <button type="button" id="${side}AutoFillBtn"
+          class="px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-300 text-[11px] font-extrabold transition">
+          Otomatik Doldur
+        </button>
       </div>
       <div class="pitch-vertical relative w-full rounded-2xl overflow-hidden shadow-inner">
         ${pitchHtml}
@@ -930,6 +981,7 @@ function renderCard(side) {
     else state.awayForm = e.target.value;
     renderAll();
   };
+  $(`${side}AutoFillBtn`).onclick = () => autoFillBoard(side);
   card.querySelectorAll('button[data-slot]').forEach(btn => {
     btn.onclick = () => openSlotPicker(side, btn.dataset.slot);
   });
@@ -1205,8 +1257,9 @@ $('resetLocalBtn').onclick = () => location.reload();
   const res = await fetch('data/teams.json?v=' + Date.now());
   const raw = await res.json();
   state.data = Array.isArray(raw) ? { leagues: DEFAULT_LEAGUES, teams: raw } : { leagues: raw.leagues || DEFAULT_LEAGUES, teams: raw.teams || [] };
-  const bjk = state.data.teams.find(t => t.name.toLowerCase().includes('beşiktaş') || t.name.toLowerCase().includes('besiktas')) || state.data.teams[0];
-  const gs = state.data.teams.find(t => t.name.toLowerCase().includes('galatasaray')) || state.data.teams[1];
+  const list = getFilteredTeams();
+  const bjk = list.find(t => t.name.toLowerCase().includes('beşiktaş') || t.name.toLowerCase().includes('besiktas')) || list[0];
+  const gs = list.find(t => t.name.toLowerCase().includes('galatasaray')) || list[1] || bjk;
   state.homeId = bjk?.id;
   state.awayId = gs?.id;
   renderAll();
