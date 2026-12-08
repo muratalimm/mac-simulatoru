@@ -45,7 +45,6 @@
       <div id="compTabs" class="flex flex-wrap gap-1.5"></div>
     </section>
 
-    <!-- Takımlar Arası Takas Çubuğu (Taktik tahtalarını kapatmayacak şekilde üstte ayrı bar) -->
     <div class="flex justify-center">
       <button id="swapTeamsBtn" class="px-4 py-1.5 rounded-full bg-slate-800/95 hover:bg-emerald-500 hover:text-slate-950 text-slate-200 border border-slate-700 shadow text-xs font-extrabold flex items-center gap-1.5 transition">
         <span>⇄</span>
@@ -177,7 +176,6 @@
     </section>
   </main>
 
-  <!-- Taktik Tahtası Mevki Oyuncu Seçim Popup Modalı (Sade Oyuncu Listesi) -->
   <div id="slotPickerModal" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-3">
     <div class="glass rounded-2xl max-w-md w-full p-4 space-y-3 border border-emerald-400/40 max-h-[85vh] flex flex-col">
       <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
@@ -197,7 +195,6 @@
     </div>
   </div>
 
-  <!-- Canlı Maç 45/60/75/85 Oyuncu Değişikliği Sorusu Modalı -->
   <div id="subPromptModal" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-3">
     <div class="glass rounded-2xl max-w-xl w-full p-4 space-y-3 border border-amber-400/50">
       <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
@@ -230,7 +227,6 @@
     </div>
   </div>
 
-  <!-- Kadro / JSON Modalı -->
   <div id="editorModal" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
     <div class="glass rounded-2xl max-w-2xl w-full p-4 space-y-3 border border-slate-700">
       <div class="flex items-center justify-between">
@@ -437,7 +433,6 @@ const BUILD_UP = [
   { id: 'direct_long', tr: 'Uzun Top',     en: 'Long Ball' }
 ];
 
-// 15 ve 30 kaldirildi; yalnizca 45, 60, 75 ve 85. dakikalarda oyuncu degisikligi sorusu sorulur
 const PROMPT_MINUTES = new Set([45, 60, 75, 85]);
 
 const $ = id => document.getElementById(id);
@@ -475,17 +470,23 @@ function getTeam(id) {
   return state.data.teams.find(t => t.id === id) || state.data.teams[0];
 }
 
-// Takim listesini lig puan siralamasina (1, 2, 3...) gore siralar
+// Hem yerel ligleri hem Avrupa kupalarini kendi puan siralamasina (1, 2, 3...) gore siralar
 function getFilteredTeams() {
   const all = state.data.teams || [];
-  let list = all;
   if (['UCL', 'UEL', 'UECL'].includes(state.activeComp)) {
-    list = all.filter(t => t.uefaCup === state.activeComp);
-    return [...list].sort((a, b) => (a.cupRank ?? 99) - (b.cupRank ?? 99) || (a.leagueRank ?? 99) - (b.leagueRank ?? 99));
+    const cupTeams = all.filter(t => t.uefaCup === state.activeComp);
+    return [...cupTeams].sort((a, b) =>
+      (a.cupRank ?? 99) - (b.cupRank ?? 99) ||
+      (b.cupPoints ?? -1) - (a.cupPoints ?? -1) ||
+      (b.cupGd ?? -99) - (a.cupGd ?? -99) ||
+      (a.leagueRank ?? 99) - (b.leagueRank ?? 99) ||
+      a.name.localeCompare(b.name, 'tr')
+    );
   }
-  if (state.activeComp !== 'ALL') {
-    list = all.filter(t => normalizeLeagueId(t) === state.activeComp);
-  }
+  const list = state.activeComp === 'ALL'
+    ? all
+    : all.filter(t => normalizeLeagueId(t) === state.activeComp);
+
   return [...list].sort((a, b) =>
     (a.leagueRank ?? 99) - (b.leagueRank ?? 99) ||
     (b.leaguePoints ?? b.formWeighted30 ?? 0) - (a.leaguePoints ?? a.formWeighted30 ?? 0) ||
@@ -537,7 +538,6 @@ function enrichPlayer(p, idx = 0) {
   };
 }
 
-// Mevkiye uyum derecesi (etiket metni gostermeden yalnizca siralama icin kullanilir)
 function slotFitTier(player, slotObj) {
   const prefList = slotObj.pref || [slotObj.lbl];
   const exactIdx = prefList.indexOf(player.subPos);
@@ -560,10 +560,6 @@ function getBoardPlayers(team, formKey, boardMap) {
   return { all, placed, placedNames, squadPool };
 }
 
-/**
- * "Otomatik Doldur" butonuna basildiginda secili dizilisin her mevki slotunu
- * en cok sure alan / 11 baslayan uyumlu oyuncularla doldurur.
- */
 function autoFillBoard(side) {
   const isHome = side === 'home';
   const team = getTeam(isHome ? state.homeId : state.awayId);
@@ -637,7 +633,6 @@ function renderSlotPicker() {
   const q = ($('pickerSearch').value || '').toLowerCase().trim();
   const playScore = p => (p.starts10 * 120) + p.mins10 + (p.keyPass + p.finishing + p.aerial);
 
-  // Etiket/uyum yazisi olmadan yalnizca mevki uyumu + sure siralamasi
   const ranked = bData.all
     .map(p => ({ p, tier: slotFitTier(p, slot) }))
     .filter(({ p }) => !q || p.name.toLowerCase().includes(q) || p.subPos.toLowerCase().includes(q))
@@ -862,6 +857,7 @@ function renderCard(side) {
   const bData = getBoardPlayers(team, form, board);
   const coh = cohesionPenalty(team, off, on);
   const pool = getFilteredTeams();
+  const isUefaTab = ['UCL', 'UEL', 'UECL'].includes(state.activeComp);
 
   const placedCount = bData.placed.filter(x => x.player).length;
 
@@ -903,8 +899,13 @@ function renderCard(side) {
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
       <select id="${side}TeamSel" class="sm:col-span-2 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-white">
         ${(pool.length ? pool : state.data.teams).map((t, idx) => {
-          const rankNum = state.activeComp === 'ALL' ? (idx + 1) : (t.leagueRank ?? (idx + 1));
-          return `<option value="${t.id}" ${t.id === team.id ? 'selected' : ''}>${rankNum}. ${t.name} (${normalizeLeagueId(t)})</option>`;
+          const rankNum = isUefaTab
+            ? (t.cupRank ?? (idx + 1))
+            : state.activeComp === 'ALL'
+              ? (idx + 1)
+              : (t.leagueRank ?? (idx + 1));
+          const ptsTag = isUefaTab && Number.isFinite(Number(t.cupPoints)) ? ` - ${t.cupPoints}p` : '';
+          return `<option value="${t.id}" ${t.id === team.id ? 'selected' : ''}>${rankNum}. ${t.name} (${normalizeLeagueId(t)}${ptsTag})</option>`;
         }).join('')}
       </select>
       <select id="${side}FormSel" class="bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-2 text-xs font-bold text-emerald-300">
