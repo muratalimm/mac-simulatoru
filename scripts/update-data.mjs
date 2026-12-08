@@ -1,6 +1,7 @@
 /**
- * Hibrit Veri, Lig Puan Siralamasi, Oyuncu Sure & Rol Metrikleri Motoru (v12)
- * - 10 Avrupa Ligi mac verileri: football-data.co.uk acik CSV (Puan siralamasi + Ic/Dis saha profilleri)
+ * Hibrit Veri, Lig & Avrupa Kupasi Puan Siralamasi, Oyuncu Sure & Rol Metrikleri Motoru (v13)
+ * - 10 Avrupa Ligi mac verileri: football-data.co.uk acik CSV (Lig puan siralamasi + Ic/Dis saha profilleri)
+ * - Avrupa Kupalari (UCL, UEL, UECL): ESPN standings API uzerinden gercek puan/averaj/sira (cupRank, cupPoints, cupGd)
  * - Kadro, alt-mevki, son maclarda alinan sure (mins10, starts10): ESPN Acik JSON + football-data.org v4 API
  */
 
@@ -547,7 +548,6 @@ function assignAllLeagueProfilesTactics(leagueEntries) {
   assignTacticsToProfileList(leagueEntries, x => x.bundle.homeProfile);
   assignTacticsToProfileList(leagueEntries, x => x.bundle.awayProfile);
 
-  // Lig puan tablosu siralamasi (Puan -> Averaj -> Atilan Gol)
   const byStanding = [...leagueEntries].sort((a, b) =>
     (b.bundle.seasonPts - a.bundle.seasonPts) ||
     (b.bundle.seasonGd - a.bundle.seasonGd) ||
@@ -727,9 +727,13 @@ async function fetchEspnLeagueTeams(espnSlug) {
   }).filter(t => t.id && t.displayName);
 }
 
+/**
+ * UEFA Kupalari (UCL, UEL, UECL) puan tablosunu ve gercek 1-36 siralamasini ceker.
+ */
 async function fetchEspnUefaCupTeams(cup) {
   let stJson = await fetchEspnJson(`https://site.web.api.espn.com/apis/v2/sports/soccer/${cup.espnSlug}/standings`);
   if (!stJson) stJson = await fetchEspnJson(`https://site.api.espn.com/apis/site/v2/sports/soccer/${cup.espnSlug}/standings`);
+
   const entries = [];
   const collect = (node) => {
     if (!node) return;
@@ -737,12 +741,28 @@ async function fetchEspnUefaCupTeams(cup) {
     if (Array.isArray(node.children)) node.children.forEach(collect);
   };
   collect(stJson);
-  const byId = new Map();
+
+  const getStat = (statsArr, names, fallback = 0) => {
+    for (const nm of names) {
+      const found = (statsArr || []).find(s => s.name === nm || s.abbreviation === nm || s.shortDisplayName === nm);
+      if (found && Number.isFinite(Number(found.value))) return Number(found.value);
+    }
+    return fallback;
+  };
+
+  const parsed = [];
   entries.forEach((e, idx) => {
     const t = e.team;
     if (!t || !t.id) return;
-    const rankStat = (e.stats || []).find(s => s.name === 'rank')?.value;
-    byId.set(String(t.id), {
+    const statsArr = e.stats || [];
+    const pts = getStat(statsArr, ['points', 'PTS', 'P'], 0);
+    const gd = getStat(statsArr, ['pointDifferential', 'GD', 'DIFF'], 0);
+    const gf = getStat(statsArr, ['pointsFor', 'GF', 'F'], 0);
+    const ga = getStat(statsArr, ['pointsAgainst', 'GA', 'A'], 0);
+    const gp = getStat(statsArr, ['gamesPlayed', 'GP', 'MP'], 0);
+    const rawRank = getStat(statsArr, ['rank', 'RK'], idx + 1);
+
+    parsed.push({
       id: String(t.id),
       displayName: t.displayName || t.name || '',
       shortDisplayName: t.shortDisplayName || t.displayName || t.name || '',
@@ -752,8 +772,28 @@ async function fetchEspnUefaCupTeams(cup) {
       alternateColor: t.alternateColor || null,
       cupSlug: cup.espnSlug,
       cupCode: cup.code,
-      cupRank: Number.isFinite(Number(rankStat)) ? Number(rankStat) : (idx + 1)
+      cupPts: pts,
+      cupGd: gd,
+      cupGf: gf,
+      cupGa: ga,
+      cupGp: gp,
+      rawRank
     });
+  });
+
+  // Gercek UEFA puan tablosuna gore sirala (Puan -> Averaj -> Atilan Gol -> ESPN Rank)
+  parsed.sort((a, b) =>
+    (b.cupPts - a.cupPts) ||
+    (b.cupGd - a.cupGd) ||
+    (b.cupGf - a.cupGf) ||
+    (a.rawRank - b.rawRank)
+  );
+
+  const byId = new Map();
+  parsed.forEach((item, idx) => {
+    if (!byId.has(item.id)) {
+      byId.set(item.id, { ...item, cupRank: idx + 1 });
+    }
   });
   return [...byId.values()];
 }
@@ -875,6 +915,8 @@ async function main() {
   }
 
   const finalTeams = [];
+  const addedEspnIds = new Set();
+  const addedKeysGlobal = new Set();
   const rosterTasks = [];
 
   for (const league of LEAGUES) {
@@ -910,13 +952,25 @@ async function main() {
 
       let uefaCup = null;
       let cupRank = null;
-      if (findBestCandidate(displayName, fdData.uclTeams, x => [x.shortName, x.name])) uefaCup = 'UCL';
-      else if (espnMatch && espnUefaById.has(espnMatch.id)) {
-        uefaCup = espnUefaById.get(espnMatch.id).cupCode;
-        cupRank = espnUefaById.get(espnMatch.id).cupRank;
+      let cupPoints = null;
+      let cupGd = null;
+
+      if (espnMatch && espnUefaById.has(espnMatch.id)) {
+        const u = espnUefaById.get(espnMatch.id);
+        uefaCup = u.cupCode;
+        cupRank = u.cupRank;
+        cupPoints = u.cupPts;
+        cupGd = u.cupGd;
       } else {
         const um = findBestCandidate(displayName, espnUefaAll, x => [x.shortDisplayName, x.displayName, x.name]);
-        if (um) { uefaCup = um.cupCode; cupRank = um.cupRank; }
+        if (um) {
+          uefaCup = um.cupCode;
+          cupRank = um.cupRank;
+          cupPoints = um.cupPts;
+          cupGd = um.cupGd;
+        } else if (findBestCandidate(displayName, fdData.uclTeams, x => [x.shortName, x.name])) {
+          uefaCup = 'UCL';
+        }
       }
 
       const palette = CLUB_PALETTES[ck] || CLUB_PALETTES[csvCk];
@@ -930,6 +984,8 @@ async function main() {
         leaguePoints,
         uefaCup,
         cupRank,
+        cupPoints,
+        cupGd,
         leagueCoeff: league.coeff,
         clubCoeff: league.coeff,
         colors: palette ? [palette[0], palette[1]] : [formatHex(espnMatch?.color, fallbackCol[0]), formatHex(espnMatch?.alternateColor, fallbackCol[1])],
@@ -943,8 +999,57 @@ async function main() {
       };
 
       finalTeams.push(teamObj);
-      if (espnMatch) rosterTasks.push({ teamObj, slug: league.espnSlug, espnId: espnMatch.id });
+      addedKeysGlobal.add(ck);
+      addedKeysGlobal.add(csvCk);
+      if (espnMatch) {
+        addedEspnIds.add(espnMatch.id);
+        rosterTasks.push({ teamObj, slug: league.espnSlug, espnId: espnMatch.id });
+      }
     }
+  }
+
+  // Ilk 10 lig disindan Avrupa Kupalarinda yer alan takimlari da kendi cupRank sirasiyla ekle
+  for (const ct of espnUefaAll) {
+    const ck = canonicalKey(ct.shortDisplayName || ct.displayName);
+    if (addedEspnIds.has(ct.id) || addedKeysGlobal.has(ck) || findBestCandidate(ct.shortDisplayName || ct.displayName, finalTeams, x => [x.name])) continue;
+    const cupDef = UEFA_CUPS.find(c => c.code === ct.cupCode);
+    const gp = Math.max(1, ct.cupGp || 5);
+    const gfAvg = Number(clamp((ct.cupGf || gp * 1.4) / gp, 0.65, 2.65).toFixed(2));
+    const gaAvg = Number(clamp((ct.cupGa || gp * 1.4) / gp, 0.55, 2.45).toFixed(2));
+    const fallbackCol = hashColor(ck);
+    const baseProf = {
+      formWeighted30: Number(((ct.cupPts / gp) * 10).toFixed(1)),
+      xg: gfAvg, xga: gaAvg, gf: gfAvg, ga: gaAvg, finishingEff: 1.00, gkDelta: 0.02,
+      shots: 11.5, sot: 4.2, shotsAgainst: 11.0, corners: 5.0, cornersAgainst: 4.9, fouls: 12.0, yellows: 2.0, reds: 0.07,
+      possession: 50, ppda: 11.2, naturalOffBall: 'midblock', naturalOnBall: 'balanced', naturalBuildUp: 'mixed',
+      setPieceFor: 1.02, setPieceAgainst: 1.00
+    };
+    const teamObj = {
+      id: `EU_${ck.slice(0, 12)}`,
+      code: (ct.abbreviation || ct.shortDisplayName.replace(/[^A-Za-z]/g, '').slice(0, 3) || 'EUR').slice(0, 3).toUpperCase(),
+      name: DISPLAY_OVERRIDES[ck] || ct.shortDisplayName || ct.displayName,
+      leagueId: 'EU',
+      leagueRank: 99,
+      leaguePoints: 0,
+      uefaCup: ct.cupCode,
+      cupRank: ct.cupRank,
+      cupPoints: ct.cupPts,
+      cupGd: ct.cupGd,
+      leagueCoeff: cupDef?.defaultCoeff || 0.76,
+      clubCoeff: cupDef?.defaultCoeff || 0.76,
+      colors: [formatHex(ct.color, fallbackCol[0]), formatHex(ct.alternateColor, fallbackCol[1])],
+      pattern: 'solid',
+      ...baseProf,
+      homeProfile: { ...baseProf, xg: Number((gfAvg * 1.12).toFixed(2)), xga: Number((gaAvg * 0.90).toFixed(2)) },
+      awayProfile: { ...baseProf, xg: Number((gfAvg * 0.88).toFixed(2)), xga: Number((gaAvg * 1.12).toFixed(2)) },
+      players: [],
+      _espnId: ct.id,
+      _slug: ct.cupSlug
+    };
+    finalTeams.push(teamObj);
+    addedEspnIds.add(ct.id);
+    addedKeysGlobal.add(ck);
+    rosterTasks.push({ teamObj, slug: ct.cupSlug, espnId: ct.id });
   }
 
   await runPool(rosterTasks, 8, async (task) => {
@@ -972,7 +1077,6 @@ async function main() {
     }
   }
 
-  // Varsayilan siralama: Lig sirasi -> Puan -> Alfabetik
   finalTeams.sort((a, b) => (a.leagueRank ?? 99) - (b.leagueRank ?? 99) || (b.leaguePoints ?? 0) - (a.leaguePoints ?? 0) || a.name.localeCompare(b.name, 'tr'));
   fs.mkdirSync(path.dirname(DATA_PATH), { recursive: true });
   fs.writeFileSync(DATA_PATH, JSON.stringify({
@@ -980,7 +1084,7 @@ async function main() {
     leagues: LEAGUES,
     teams: finalTeams
   }, null, 2), 'utf-8');
-  console.log(`[DONE] ${finalTeams.length} takim lig sirasiyla yazildi.`);
+  console.log(`[DONE] ${finalTeams.length} takim lig ve Avrupa kupasi siralamasiyla yazildi.`);
 }
 
 main().catch(err => {
